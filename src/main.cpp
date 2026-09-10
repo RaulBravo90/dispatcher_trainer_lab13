@@ -1,48 +1,24 @@
-#include <iostream>
-#include "trainer_logic.hpp"
-int read_menu_item() {
- std::cout << "\n1. Показать состояние\n";
- std::cout << "2. Изменить нагрузку\n";
- std::cout << "3. Отправить команду диспетчера\n";
- std::cout << "4. Пересчитать состояние\n";
- std::cout << "0. Выход\n";
- std::cout << "Выбор: ";
- int item = -1;
- std::cin >> item;
- return item;
-}
+#include "dispatcher/EventLog.hpp"
+#include "dispatcher/DispatchCenter.hpp"
+#include "dispatcher/DispatchUnit.hpp"
+#include "dispatcher/Incident.hpp"
+#include "dispatcher/DispatchTypes.hpp"
+
 int main() {
- double load_percent = 62.0;
- bool connection_ok = true;
- int active_alerts = 1;
- SituationState state = calculate_state(load_percent, connection_ok, active_alerts);
- bool running = true;
- while (running) {
- int item = read_menu_item();
- switch (item) {
- case 1:
- print_status(load_percent, connection_ok, active_alerts, state);
- break;
- case 2:
- std::cout << "Новая нагрузка, %: ";
- std::cin >> load_percent;
- if (!is_load_valid(load_percent)) {
- std::cout << "Ошибка: значение должно быть от 0 до 100.\n";
-load_percent = 100.0;
- }
- break;
- case 3:
- apply_command(DispatcherCommand::ReduceLoad, load_percent, connection_ok, active_alerts);
- break;
- case 4:
- state = calculate_state(load_percent, connection_ok, active_alerts);
- std::cout << "Состояние пересчитано.\n";
- break;
- case 0:
- running = false;
- break;
- default:
- std::cout << "Неизвестный пункт меню.\n";
- }
- }
+ dispatcher::EventLog log{"dispatch.log"};
+ dispatcher::DispatchCenter center{log};
+ center.addUnit(dispatcher::DispatchUnit{1, "Brigade A", "north"});
+ center.addUnit(dispatcher::DispatchUnit{2, "Drone 1", "center"});
+ center.addIncident(dispatcher::Incident{
+ 100,
+ "Smoke detected near station",
+ "north",
+ dispatcher::Severity::High,
+ dispatcher::VisualMarker::Alert
+ });
+ center.printState();
+ center.assign(1, 100);
+ center.printState();
+ center.closeIncident(100);
+ center.printState();
 }

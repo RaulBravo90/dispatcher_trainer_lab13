@@ -1,17 +1,14 @@
-cmake_minimum_required(VERSION 3.20)
-project(dispatcher_trainer_lab3 LANGUAGES CXX)
-
+cmake_minimum_required(VERSION 3.22)
+project(dispatcher_trainer LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-# Указываем файлы строго без масок и GLOB, чтобы избежать дублирования
+set(CMAKE_CXX_EXTENSIONS OFF)
 add_executable(dispatcher_trainer
-    src/model.cpp
-    src/log.cpp
-    src/commands.cpp
-    app/main.cpp
+ src/main.cpp
+ src/DispatchUnit.cpp
+ src/Incident.cpp
+ src/EventLog.cpp
+ src/DispatchCenter.cpp
 )
-
 target_include_directories(dispatcher_trainer PRIVATE include)
 target_compile_options(dispatcher_trainer PRIVATE -Wall -Wextra -Wpedantic)
