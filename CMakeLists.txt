@@ -21,3 +21,13 @@ add_executable(dispatcher_trainer
 target_include_directories(dispatcher_trainer PRIVATE include)
 
 target_compile_options(dispatcher_trainer PRIVATE -Wall -Wextra -Wpedantic)
+enable_testing()
+add_executable(test_template_rules
+    tests/test_template_rules.cpp
+)
+
+target_include_directories(test_template_rules PRIVATE include)
+
+target_compile_options(test_template_rules PRIVATE -Wall -Wextra -Wpedantic)
+
+add_test(NAME template_rules COMMAND test_template_rules)

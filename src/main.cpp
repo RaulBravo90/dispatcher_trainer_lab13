@@ -1,3 +1,6 @@
+#include "dispatcher/core/parameter.hpp"
+#include "dispatcher/core/range.hpp"
+#include "dispatcher/core/rules.hpp"
 #include "dispatcher/model/DispatcherModel.hpp"
 #include "dispatcher/model/Robot.hpp"
 #include "dispatcher/model/SafetyZone.hpp"
@@ -8,6 +11,7 @@
 
 #include <iostream>
 #include <memory>
+#include <vector>
 
 using namespace dispatcher;
 
@@ -65,6 +69,74 @@ int main() {
 
     ConsoleVisualRenderer renderer;
     renderer.render(model.collectVisualDescriptors());
+
+        std::cout << "----- Parameter Checks -----" << std::endl;
+
+    Parameter<int> robotCount(
+        "robot_count",
+        "Robot count",
+        5,
+        "robots"
+    );
+
+    Parameter<int> taskQueue(
+        "task_queue",
+        "Task queue",
+        12,
+        "tasks"
+    );
+
+    Parameter<double> batteryLevel(
+        "battery_level",
+        "Battery level",
+        85.0,
+        "%"
+    );
+
+    std::vector<std::unique_ptr<ICheckRule>> rules;
+
+    rules.push_back(std::make_unique<RangeRule<int>>(
+        robotCount,
+        Range<int>(1, 10),
+        "Robot count is outside the normal range"
+    ));
+
+    rules.push_back(std::make_unique<RangeRule<int>>(
+        taskQueue,
+        Range<int>(0, 20),
+        "Task queue is outside the normal range"
+    ));
+
+    rules.push_back(std::make_unique<RangeRule<double>>(
+        batteryLevel,
+        Range<double>(20.0, 100.0),
+        "Battery level is outside the normal range"
+    ));
+
+    for (const auto& rule : rules) {
+        const CheckResult result = rule->check();
+
+        std::cout << result.parameterId
+                  << ": " << result.message
+                  << std::endl;
+    }
+
+        std::cout << "----- Safety Zone Check -----" << std::endl;
+
+    Parameter<std::string> safetyZoneState(
+        "safety_zone_state",
+        "Safety zone state",
+        "Clear",
+        ""
+    );
+
+    if (safetyZoneState.value() == "Clear") {
+        std::cout << safetyZoneState.id() << ": OK" << std::endl;
+    } else {
+        std::cout << safetyZoneState.id()
+                  << ": Safety zone requires attention"
+                  << std::endl;
+    }
 
     return 0;
 }
