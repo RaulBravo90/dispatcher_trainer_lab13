@@ -1,26 +1,64 @@
 #include "dispatcher/model/DispatcherModel.hpp"
-#include "dispatcher/model/Train.hpp"
-#include "dispatcher/model/Signal.hpp"
-#include "dispatcher/model/Route.hpp"
-#include "dispatcher/model/Incident.hpp"
-#include "dispatcher/model/ARHint.hpp"
+#include "dispatcher/model/Robot.hpp"
+#include "dispatcher/model/SafetyZone.hpp"
+#include "dispatcher/model/RobotPath.hpp"
+#include "dispatcher/model/Alarm.hpp"
+#include "dispatcher/model/ARRobotHint.hpp"
 #include "dispatcher/visual/ConsoleVisualRenderer.hpp"
 
-#include <memory>
 #include <iostream>
+#include <memory>
+
+using namespace dispatcher;
 
 int main() {
     DispatcherModel model;
 
-    model.addElement(std::make_unique<Train>("T-17", "North route"));
-    model.addElement(std::make_unique<Signal>("S-04", SignalState::Red));
-    model.addElement(std::make_unique<Route>("R-02", "Station A", "Station B"));
-    model.addElement(std::make_unique<Incident>("I-09", "Delay on section"));
-    model.addElement(std::make_unique<ARHint>("AR-01", "Check signal S-04", "S-04"));
+    // Робот роботизированной линии
+    model.addElement(std::make_unique<Robot>("R-01", 85, ElementStatus::Normal)
+);
+       // Зона безопасности
+    model.addElement(std::make_unique<SafetyZone>(
+            "Z-01",
+            SafetyZoneState::Clear
+        )
+    );
 
-    auto summaries = model.collectSummaries();
-    for (const auto& s : summaries) {
-        std::cout << s << std::endl;
+    // Траектория движения робота
+   model.addElement(
+    std::make_unique<RobotPath>(
+        "P-01",
+        "Assembly point",
+        "Loading station",
+        ElementStatus::Normal
+    )
+);
+
+    // Предупреждение диспетчеру
+    model.addElement(
+    std::make_unique<Alarm>(
+        "A-01",
+        "Battery level is low",
+        ElementStatus::Warning
+    )
+);
+
+    // AR-подсказка для робота
+   model.addElement(
+    std::make_unique<ARRobotHint>(
+        "AR-01",
+        "Check robot R-01 battery",
+        "R-01",
+        ElementStatus::Warning
+    )
+);
+
+    std::cout << "----- Robotic Line -----" << std::endl;
+
+    const auto summaries = model.collectSummaries();
+
+    for (const auto& summary : summaries) {
+        std::cout << summary << std::endl;
     }
 
     std::cout << "----- Visuals -----" << std::endl;

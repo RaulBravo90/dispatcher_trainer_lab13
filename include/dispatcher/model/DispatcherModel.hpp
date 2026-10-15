@@ -4,8 +4,10 @@
 #include "dispatcher/visual/VisualDescriptor.hpp"
 
 #include <memory>
-#include <vector>
 #include <string>
+#include <vector>
+
+namespace dispatcher {
 
 class DispatcherModel {
 private:
@@ -17,3 +19,5 @@ public:
     std::vector<std::string> collectSummaries() const;
     std::vector<VisualDescriptor> collectVisualDescriptors() const;
 };
+
+} // namespace dispatcher

@@ -1,16 +1,23 @@
 #pragma once
 
 #include "dispatcher/model/ISystemElement.hpp"
+#include "dispatcher/visual/IVisualDescriptorProvider.hpp"
+
 #include <string>
 
-class Incident : public ISystemElement {
+namespace dispatcher {
+
+class Alarm : public ISystemElement,
+              public IVisualDescriptorProvider {
 private:
     std::string m_id;
     std::string m_description;
-    std::string m_status;
+    ElementStatus m_status;
 
 public:
-    Incident(const std::string& id, const std::string& description);
+    Alarm(const std::string& id,
+          const std::string& description,
+          ElementStatus status);
 
     std::string id() const override;
     std::string kind() const override;
@@ -19,3 +26,5 @@ public:
 
     VisualDescriptor toVisualDescriptor() const override;
 };
+
+} // namespace dispatcher
