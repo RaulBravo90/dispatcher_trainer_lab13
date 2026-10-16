@@ -143,6 +143,8 @@ int main() {
 
     std::cout << "----- STL Parameters and Events -----" << std::endl;
 
+       std::cout << "----- STL Parameters and Events -----" << std::endl;
+
     SimulatorCore core;
 
     core.addParameter({"robot_count", "5"});
@@ -155,41 +157,107 @@ int main() {
     core.addEvent({3, EventType::OperatorAction, "Operator checked robot", 2});
     core.addEvent({4, EventType::Alarm, "Safety zone violation", 5});
 
-    // Поиск параметра через std::find_if
-    const auto* parameter = core.findParameter("battery_level");
+    int choice = -1;
 
-    if (parameter != nullptr) {
-        std::cout << "Found parameter: "
-                  << parameter->name << " = "
-                  << parameter->value << std::endl;
-    }
+    while (choice != 0) {
+        std::cout << "\n===== Simulator Menu =====" << std::endl;
+        std::cout << "1. Find parameter by name" << std::endl;
+        std::cout << "2. Show alarm and warning events" << std::endl;
+        std::cout << "3. Show events sorted by priority" << std::endl;
+        std::cout << "4. Show event statistics" << std::endl;
+        std::cout << "5. Show parameter list" << std::endl;
+        std::cout << "0. Exit" << std::endl;
+        std::cout << "Choose an option: ";
 
-    // Список параметров через std::transform
-    std::cout << "Parameter list:" << std::endl;
+        if (!(std::cin >> choice)) {
+            std::cout << "Invalid input. Exiting menu." << std::endl;
+            break;
+        }
 
-    for (const auto& description : core.getParameterDescriptions()) {
-        std::cout << "  " << description << std::endl;
-    }
+        switch (choice) {
+            case 1: {
+                std::string name;
 
-    // Подсчёт предупреждений и аварий через std::count_if
-    std::cout << "Alarm and warning events: "
-              << core.countAlarmEvents() << std::endl;
+                std::cout << "Enter parameter name: ";
+                std::cin >> name;
 
-    // Сортировка копии журнала через std::sort
-    std::cout << "Events sorted by priority:" << std::endl;
+                const auto* parameter = core.findParameter(name);
 
-    for (const auto& event : core.getSortedEvents()) {
-        std::cout << "  [" << event.priority << "] "
-                  << event.id << ": "
-                  << event.message << std::endl;
-    }
+                if (parameter != nullptr) {
+                    std::cout << "Found parameter: "
+                              << parameter->name << " = "
+                              << parameter->value << std::endl;
+                } else {
+                    std::cout << "Parameter not found." << std::endl;
+                }
 
-    // Статистика по типам событий через std::map
-    std::cout << "Event statistics:" << std::endl;
+                break;
+            }
 
-    for (const auto& [type, count] : core.getEventStatistics()) {
-        std::cout << "  " << eventTypeName(type)
-                  << ": " << count << std::endl;
+            case 2: {
+                const auto alarmEvents = core.getAlarmEvents();
+
+                std::cout << "Alarm and warning events: "
+                          << alarmEvents.size() << std::endl;
+
+                for (const auto& event : alarmEvents) {
+                    std::cout << "  [" << event.priority << "] "
+                              << event.id << ": "
+                              << event.message << " ("
+                              << eventTypeName(event.type) << ")"
+                              << std::endl;
+                }
+
+                break;
+            }
+
+            case 3: {
+                const auto sortedEvents = core.getSortedEvents();
+
+                std::cout << "Events sorted by priority:"
+                          << std::endl;
+
+                for (const auto& event : sortedEvents) {
+                    std::cout << "  [" << event.priority << "] "
+                              << event.id << ": "
+                              << event.message << std::endl;
+                }
+
+                break;
+            }
+
+            case 4: {
+                std::cout << "Event statistics:" << std::endl;
+
+                for (const auto& [type, count] :
+                     core.getEventStatistics()) {
+                    std::cout << "  " << eventTypeName(type)
+                              << ": " << count << std::endl;
+                }
+
+                break;
+            }
+
+            case 5: {
+                std::cout << "Parameter list:" << std::endl;
+
+                for (const auto& description :
+                     core.getParameterDescriptions()) {
+                    std::cout << "  " << description << std::endl;
+                }
+
+                break;
+            }
+
+            case 0:
+                std::cout << "Exiting simulator menu." << std::endl;
+                break;
+
+            default:
+                std::cout << "Unknown option. Try again."
+                          << std::endl;
+                break;
+        }
     }
 
     return 0;
