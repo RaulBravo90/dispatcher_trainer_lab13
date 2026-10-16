@@ -1,8 +1,8 @@
-# dispatcher_trainer_lab5
+# dispatcher_trainer_lab6
 
-## Лабораторная работа 5
+## Лабораторная работа 6
 
-**Тема:** наследование, полиморфизм и интерфейсы в объектной модели диспетчерского тренажёра.
+**Тема:** шаблоны и обобщённое программирование в ядре диспетчерского тренажёра.
 
 **Вариант D:** диспетчер роботизированной линии.
 
@@ -18,110 +18,72 @@
 Из корневого каталога проекта выполните:
 
 ```bash
-cmake -S . -B build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build/debug
-./build/debug/dispatcher_trainer
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+./build/dispatcher_trainer
 ```
 
-В VS Code также можно использовать команды CMake: Configure, CMake: Build и Run Without Debugging.
+Запуск автоматических тестов:
+
+```bash
+ctest --test-dir build --output-on-failure
+```
 
 ## Описание предметной области
 
-Объект наблюдения — роботизированная линия. Диспетчерская модель содержит объекты, описывающие роботов, зоны безопасности, пути движения, аварийные и предупредительные сообщения, а также AR-подсказки.
+Объект наблюдения — роботизированная линия. Диспетчерская модель содержит сведения о роботах, зонах безопасности, путях движения, предупредительных и аварийных сообщениях, а также AR-подсказках.
 
-Основные классы:
+Вариант D предусматривает следующие параметры:
 
-- `ISystemElement` — общий абстрактный интерфейс элементов системы.
+- `robot_count` — количество роботов;
+- `task_queue` — количество заданий в очереди;
+- `safety_zone_state` — состояние зоны безопасности;
+- `battery_level` — уровень заряда батареи.
+
+Визуальные слои варианта D:
+
+- `zone_map` — карта зон безопасности;
+- `robots` — отображение роботов;
+- `paths` — пути движения;
+- `alarms` — предупреждения и аварийные сообщения;
+- `ar_robot_marker` — AR-маркеры роботов.
+
+## Шаблоны и правила проверки
+
+- `Range<T>` — шаблон диапазона допустимых значений.
+- `OrderedValue` — концепт, ограничивающий типы значениями, которые можно сравнивать оператором `<=`.
+- `Parameter<T>` — шаблон параметра с идентификатором, названием, значением и единицей измерения.
+- `CheckResult` — результат проверки параметра.
+- `ICheckRule` — общий интерфейс правила проверки.
+- `RangeRule<T>` — шаблон правила проверки значения параметра на соответствие заданному диапазону.
+
+Числовые параметры `robot_count`, `task_queue` и `battery_level` проверяются с помощью `RangeRule<T>`. Состояние `safety_zone_state` проверяется отдельно, поскольку оно представляет дискретное состояние, а не числовую величину.
+
+## Объектная модель и визуализация
+
+- `ISystemElement` — общий интерфейс элементов системы.
 - `IVisualDescriptorProvider` — интерфейс получения визуального описания.
 - `Robot` — робот и уровень заряда его батареи.
 - `SafetyZone` — зона безопасности и её состояние.
 - `RobotPath` — путь движения робота.
-- `Alarm` — предупреждение или аварийное сообщение.
-- `ARRobotHint` — AR-подсказка, связанная с конкретным роботом.
+- `Alarm` — предупредительное или аварийное сообщение.
+- `ARRobotHint` — AR-подсказка, связанная с роботом.
 - `DispatcherModel` — хранение объектов и сбор их текстовых описаний.
 - `VisualDescriptor` — структура визуального описания.
 - `ConsoleVisualRenderer` — вывод визуальных описаний в консоль.
 
-Вариант D предусматривает параметры `robot_count`, `task_queue`, `safety_zone_state` и `battery_level`. В текущей демонстрационной модели явно представлены состояние зоны безопасности и заряд батареи. `robot_count` и `task_queue` требуют отдельной реализации, если они должны быть представлены в рамках этой лабораторной.
-
-Визуальные слои варианта D: `zone_map`, `robots`, `paths`, `alarms`, `ar_robot_marker`.
-
-## Принципы реализации
-
-- Используется общий интерфейс `ISystemElement`.
-- Объекты хранятся через `std::unique_ptr<ISystemElement>`.
-- Методы `summary()` вызываются полиморфно через базовый интерфейс.
-- Визуальное описание отделено от доменной модели.
-- Доменные классы не выполняют консольный ввод и вывод.
-- AR-подсказка содержит идентификатор связанного робота.
-
-## Схема классов
-
-```mermaid
-classDiagram
-    class ISystemElement {
-        <<interface>>
-        +id() string
-        +kind() string
-        +status() string
-        +summary() string
-    }
-
-    class IVisualDescriptorProvider {
-        <<interface>>
-        +toVisualDescriptor() VisualDescriptor
-    }
-
-    class Robot
-    class SafetyZone
-    class RobotPath
-    class Alarm
-    class ARRobotHint
-
-    class DispatcherModel {
-        -elements
-        +addElement(element)
-        +collectSummaries()
-        +collectVisualDescriptors()
-    }
-
-    class VisualDescriptor {
-        +elementId
-        +visualKind
-        +label
-        +color
-        +priority
-    }
-
-    class ConsoleVisualRenderer {
-        +render(items)
-    }
-
-    ISystemElement <|.. Robot
-    ISystemElement <|.. SafetyZone
-    ISystemElement <|.. RobotPath
-    ISystemElement <|.. Alarm
-    ISystemElement <|.. ARRobotHint
-
-    IVisualDescriptorProvider <|.. Robot
-    IVisualDescriptorProvider <|.. SafetyZone
-    IVisualDescriptorProvider <|.. RobotPath
-    IVisualDescriptorProvider <|.. Alarm
-    IVisualDescriptorProvider <|.. ARRobotHint
-
-    DispatcherModel o-- ISystemElement
-    IVisualDescriptorProvider ..> VisualDescriptor
-    ConsoleVisualRenderer ..> VisualDescriptor
-```
-
 ## Проверка работы
 
-Сборка и запуск программы проверены. Консоль выводит сводки пяти объектов и визуальные описания.
+Тест `test_template_rules` проверяет:
 
-Позднее связывание проверено через CodeLLDB: при выполнении `element->summary()` управление перешло в `Robot::summary()`.
+- работу диапазона целых чисел;
+- включение граничных значений в диапазон;
+- отклонение значений за пределами диапазона;
+- исключение при создании неправильного диапазона;
+- работу `Parameter<double>` и `RangeRule<double>`;
+- получение предупреждения при выходе значения за допустимый диапазон.
 
-## Результат
+Автоматический тест запускается через CTest командой:
 
-Реализована полиморфная объектная модель диспетчера роботизированной линии с отдельным интерфейсом визуального описания и AR-заготовкой.
-
-Перед окончательным коммитом необходимо проверить все требования методички, включая проверку инвариантов конструкторов и наличие требуемых перечислений.
+```bash
+ctest --test-dir build --output-on-f
