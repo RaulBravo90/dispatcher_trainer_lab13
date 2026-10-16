@@ -8,10 +8,13 @@
 #include "dispatcher/model/Alarm.hpp"
 #include "dispatcher/model/ARRobotHint.hpp"
 #include "dispatcher/visual/ConsoleVisualRenderer.hpp"
+#include "dispatcher/core/SimulatorCore.hpp"
+
 
 #include <iostream>
 #include <memory>
 #include <vector>
+#include <string>
 
 using namespace dispatcher;
 
@@ -136,6 +139,57 @@ int main() {
         std::cout << safetyZoneState.id()
                   << ": Safety zone requires attention"
                   << std::endl;
+    }
+
+    std::cout << "----- STL Parameters and Events -----" << std::endl;
+
+    SimulatorCore core;
+
+    core.addParameter({"robot_count", "5"});
+    core.addParameter({"task_queue", "12"});
+    core.addParameter({"safety_zone_state", "Clear"});
+    core.addParameter({"battery_level", "85%"});
+
+    core.addEvent({1, EventType::Info, "Robotic line started", 1});
+    core.addEvent({2, EventType::Warning, "Robot battery is low", 3});
+    core.addEvent({3, EventType::OperatorAction, "Operator checked robot", 2});
+    core.addEvent({4, EventType::Alarm, "Safety zone violation", 5});
+
+    // Поиск параметра через std::find_if
+    const auto* parameter = core.findParameter("battery_level");
+
+    if (parameter != nullptr) {
+        std::cout << "Found parameter: "
+                  << parameter->name << " = "
+                  << parameter->value << std::endl;
+    }
+
+    // Список параметров через std::transform
+    std::cout << "Parameter list:" << std::endl;
+
+    for (const auto& description : core.getParameterDescriptions()) {
+        std::cout << "  " << description << std::endl;
+    }
+
+    // Подсчёт предупреждений и аварий через std::count_if
+    std::cout << "Alarm and warning events: "
+              << core.countAlarmEvents() << std::endl;
+
+    // Сортировка копии журнала через std::sort
+    std::cout << "Events sorted by priority:" << std::endl;
+
+    for (const auto& event : core.getSortedEvents()) {
+        std::cout << "  [" << event.priority << "] "
+                  << event.id << ": "
+                  << event.message << std::endl;
+    }
+
+    // Статистика по типам событий через std::map
+    std::cout << "Event statistics:" << std::endl;
+
+    for (const auto& [type, count] : core.getEventStatistics()) {
+        std::cout << "  " << eventTypeName(type)
+                  << ": " << count << std::endl;
     }
 
     return 0;

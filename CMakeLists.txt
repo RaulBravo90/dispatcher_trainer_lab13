@@ -14,6 +14,7 @@ add_executable(dispatcher_trainer
     src/model/RobotPath.cpp
     src/model/Alarm.cpp
     src/model/ARRobotHint.cpp
+    src/SimulatorCore.cpp
 
     src/visual/ConsoleVisualRenderer.cpp
 )
