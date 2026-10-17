@@ -189,3 +189,42 @@ git commit -m "Complete Lab 8 modern C++ state handling"
 ```bash
 git log -5 --oneline
 ```
+## Сборка и запуск в Dev Container
+
+Для сборки проекта используются CMake и C++20.
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+./build/dispatcher_trainer
+```
+
+Запуск тестов:
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+## Сборка и запуск в Linux VM
+
+Установите необходимые инструменты:
+
+```bash
+sudo apt update
+sudo apt install -y build-essential cmake git
+```
+
+В каталоге проекта выполните:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+./build/dispatcher_trainer
+ctest --test-dir build --output-on-failure
+```
+
+## Лабораторная работа 9 — Git и история разработки
+
+В ходе работы изучаются фиксация изменений, просмотр истории Git, работа с ветками, слияние и разрешение учебного конфликта.
+
+Каталог `build/` содержит результаты сборки и исключён из Git с помощью `.gitignore`. Каталог `logs/` также исключён из Git.
