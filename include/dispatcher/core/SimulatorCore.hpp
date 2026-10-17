@@ -5,6 +5,9 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <optional>
+#include <variant>
+#include <filesystem>
 
 namespace dispatcher {
 
@@ -27,14 +30,37 @@ struct Event {
     int priority{};
 };
 
+struct CommandOk {
+    std::string message;
+};
+
+struct CommandWarning {
+    std::string message;
+};
+
+struct CommandError {
+    std::string message;
+};
+
+using CommandResult = std::variant<
+    CommandOk,
+    CommandWarning,
+    CommandError
+>;
+
 class SimulatorCore {
 public:
     void addParameter(ParameterRecord parameter);
     void addEvent(Event event);
+    void saveTextLog(const std::filesystem::path& path) const;
 
-    const ParameterRecord* findParameter(
-        const std::string& name
-    ) const;
+    CommandResult applyOperatorCommand(
+    const std::string& name,
+    const std::string& value
+);
+
+    std::optional<ParameterRecord> findParameter(
+    const std::string& name) const;
 
     std::size_t countAlarmEvents() const;
     std::vector<Event> getAlarmEvents() const;

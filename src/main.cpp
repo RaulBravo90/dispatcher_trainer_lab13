@@ -9,16 +9,29 @@
 #include "dispatcher/model/ARRobotHint.hpp"
 #include "dispatcher/visual/ConsoleVisualRenderer.hpp"
 #include "dispatcher/core/SimulatorCore.hpp"
+#include "dispatcher/EventLog.hpp"
 
-
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <vector>
 #include <string>
+#include <type_traits>
+#include <variant>
+#include <limits>
+#include <fstream>
 
 using namespace dispatcher;
 
 int main() {
+    std::filesystem::create_directories("logs");
+
+{
+    std::ofstream clearLog("logs/session_log.txt", std::ios::trunc);
+}
+
+
+
     DispatcherModel model;
 
     // Робот роботизированной линии
@@ -143,8 +156,6 @@ int main() {
 
     std::cout << "----- STL Parameters and Events -----" << std::endl;
 
-       std::cout << "----- STL Parameters and Events -----" << std::endl;
-
     SimulatorCore core;
 
     core.addParameter({"robot_count", "5"});
@@ -157,6 +168,12 @@ int main() {
     core.addEvent({3, EventType::OperatorAction, "Operator checked robot", 2});
     core.addEvent({4, EventType::Alarm, "Safety zone violation", 5});
 
+    EventLog eventLog("logs/session_log.txt");
+    eventLog.write("Dispatcher session started");
+
+    core.saveTextLog("logs/session_log.txt");
+
+
     int choice = -1;
 
     while (choice != 0) {
@@ -166,6 +183,7 @@ int main() {
         std::cout << "3. Show events sorted by priority" << std::endl;
         std::cout << "4. Show event statistics" << std::endl;
         std::cout << "5. Show parameter list" << std::endl;
+        std::cout << "6. Execute operator command" << std::endl;
         std::cout << "0. Exit" << std::endl;
         std::cout << "Choose an option: ";
 
@@ -181,15 +199,16 @@ int main() {
                 std::cout << "Enter parameter name: ";
                 std::cin >> name;
 
-                const auto* parameter = core.findParameter(name);
+                auto parameter = core.findParameter(name);
 
-                if (parameter != nullptr) {
-                    std::cout << "Found parameter: "
-                              << parameter->name << " = "
-                              << parameter->value << std::endl;
+                if (parameter.has_value()) {
+                     std::cout << parameter->name
+                               << " = "
+                               << parameter->value
+                             << '\n';
                 } else {
-                    std::cout << "Parameter not found." << std::endl;
-                }
+                        std::cout << "Parameter not found.\n";
+                       }
 
                 break;
             }
@@ -245,6 +264,63 @@ int main() {
                      core.getParameterDescriptions()) {
                     std::cout << "  " << description << std::endl;
                 }
+
+                break;
+            }
+
+            case 6: {
+                    std::string name;
+                    std::string value;
+
+                    std::cout << "Enter parameter name: ";
+                    std::cin >> name;
+
+                    std::cin.ignore(
+                    std::numeric_limits<std::streamsize>::max(),
+                  '\n'
+                    );
+
+                    std::cout << "Enter new value (press Enter to leave empty): ";
+                    std::getline(std::cin, value);
+
+                        const CommandResult result =
+                        core.applyOperatorCommand(name, value);
+
+                    std::visit( [&eventLog](const auto& commandResult) {
+                        using T =
+                            std::decay_t<decltype(commandResult)>;
+
+                        if constexpr (
+                            std::is_same_v<T, CommandOk>
+                        ) {
+                            std::cout << "[OK] "
+                                      << commandResult.message
+                                      << '\n';
+                             eventLog.write(
+                    std::string("[OK] ") + commandResult.message
+                            );
+                        } else if constexpr (
+                            std::is_same_v<T, CommandWarning>
+                        ) {
+                            std::cout << "[WARNING] "
+                                      << commandResult.message
+                                      << '\n';
+                                      eventLog.write(
+                    std::string("[WARNING] ") + commandResult.message
+                            );
+                        } else if constexpr (
+                            std::is_same_v<T, CommandError>
+                        ) {
+                            std::cout << "[ERROR] "
+                                      << commandResult.message
+                                      << '\n';
+                                      eventLog.write(
+                    std::string("[ERROR] ") + commandResult.message
+                            );
+                        }
+                    },
+                    result
+                );
 
                 break;
             }

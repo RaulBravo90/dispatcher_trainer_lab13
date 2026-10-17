@@ -4,10 +4,34 @@
 #include <algorithm>
 #include <iterator>
 #include <utility>
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
 
 namespace dispatcher {
 
-void SimulatorCore::addParameter(ParameterRecord parameter) {
+void SimulatorCore::saveTextLog(
+    const std::filesystem::path& path
+) const {
+    if (path.has_parent_path()) {
+        std::filesystem::create_directories(path.parent_path());
+    }
+
+    std::ofstream out(path, std::ios::app);
+
+    if (!out) {
+        throw std::runtime_error("Cannot open event log file");
+    }
+
+    for (const auto& event : events_) {
+        out << "Event #" << event.id
+            << " [" << eventTypeName(event.type)
+            << ", priority=" << event.priority << "]: "
+            << event.message << '\n';
+    }
+}
+
+    void SimulatorCore::addParameter(ParameterRecord parameter) {
     parameters_.push_back(std::move(parameter));
 }
 
@@ -15,9 +39,10 @@ void SimulatorCore::addEvent(Event event) {
     events_.push_back(std::move(event));
 }
 
-const ParameterRecord* SimulatorCore::findParameter(
-    const std::string& name
-) const {
+CommandResult SimulatorCore::applyOperatorCommand(
+    const std::string& name,
+    const std::string& value
+) {
     const auto found = std::find_if(
         parameters_.begin(),
         parameters_.end(),
@@ -27,10 +52,38 @@ const ParameterRecord* SimulatorCore::findParameter(
     );
 
     if (found == parameters_.end()) {
-        return nullptr;
+        return CommandError{
+            "Parameter not found: " + name
+        };
     }
 
-    return &(*found);
+    if (value.empty()) {
+        return CommandWarning{
+            "Empty value. Parameter was not changed: " + name
+        };
+    }
+
+    found->value = value;
+
+    return CommandOk{
+        "Parameter updated: " + name + " = " + value
+    };
+}
+
+std::optional<ParameterRecord> SimulatorCore::findParameter(
+    const std::string& name) const {
+    const auto found = std::find_if(
+        parameters_.begin(),
+        parameters_.end(),
+        [&name](const ParameterRecord& parameter) {
+            return parameter.name == name;
+        });
+
+    if (found == parameters_.end()) {
+        return std::nullopt;
+    }
+
+    return *found;
 }
 
 std::size_t SimulatorCore::countAlarmEvents() const {

@@ -17,6 +17,7 @@ EventLog::~EventLog() {
  }
 }
 void EventLog::write(std::string_view message) {
- out_ << message << '\n';
+    out_ << message << '\n';
+    out_.flush();
 }
 } // namespace dispatcher
