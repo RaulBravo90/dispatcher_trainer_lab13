@@ -99,3 +99,22 @@ add_test(
     NAME core_tests
     COMMAND test_core
 )
+
+option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+
+if(ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    set(SANITIZER_COMPILE_FLAGS
+        -fsanitize=address,undefined
+        -fno-omit-frame-pointer
+        -g
+    )
+
+    set(SANITIZER_LINK_FLAGS
+        -fsanitize=address,undefined
+    )
+
+    foreach(target simulator_core simulator_app test_template_rules test_core)
+        target_compile_options(${target} PRIVATE ${SANITIZER_COMPILE_FLAGS})
+        target_link_options(${target} PRIVATE ${SANITIZER_LINK_FLAGS})
+    endforeach()
+endif()
