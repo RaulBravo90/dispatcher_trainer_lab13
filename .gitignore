@@ -1,4 +1,14 @@
+# Каталоги сборки CMake
 build/
+build-*/
+build-check/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+compile_commands.json
+
+# Временные файлы и результаты компиляции
 out/
 .cache/
 logs/
@@ -10,5 +20,7 @@ logs/
 *.dylib
 *.a
 *.log
+
+# Файлы редактора и операционной системы
 .vscode/.browse.VC.db*
 .DS_Store
