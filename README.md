@@ -1,4 +1,4 @@
-# dispatcher_trainer_lab8
+# dispatcher_trainer_lab11
 
 ## Лабораторная работа 8
 
@@ -189,39 +189,71 @@ git commit -m "Complete Lab 8 modern C++ state handling"
 ```bash
 git log -5 --oneline
 ```
-## Сборка и запуск в Dev Container
+### Сборка и запуск в Dev Container
 
-Для сборки проекта используются CMake и C++20.
+Проект собирается в контейнере на основе Ubuntu 24.04. Среда включает компилятор GCC, CMake, Git, GDB и необходимые системные инструменты.
+
+После открытия проекта в VS Code выполните команду **Dev Containers: Rebuild and Reopen in Container**, если контейнер ещё не создан или конфигурация была изменена.
+
+В терминале контейнера выполните:
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
-./build/dispatcher_trainer
+g++ --version
+cmake --version
+git --version
+gdb --version
 ```
 
-Запуск тестов:
+Сборка проекта в конфигурации Debug:
 
 ```bash
-ctest --test-dir build --output-on-failure
+cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-debug
+```
+
+Запуск приложения:
+
+```bash
+./build-debug/simulator_app
+```
+
+Запуск автоматических тестов:
+
+```bash
+ctest --test-dir build-debug --output-on-failure
 ```
 
 ## Сборка и запуск в Linux VM
+
+В качестве альтернативы проект можно собрать в виртуальной машине Linux, например Ubuntu, запущенной через VirtualBox.
 
 Установите необходимые инструменты:
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential cmake git
+sudo apt install -y build-essential cmake git gdb
 ```
 
-В каталоге проекта выполните:
+Перейдите в каталог проекта и выполните сборку:
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
-./build/dispatcher_trainer
-ctest --test-dir build --output-on-failure
+cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-debug
 ```
+
+Запустите приложение:
+
+```bash
+./build-debug/simulator_app
+```
+
+Проверьте автоматические тесты:
+
+```bash
+ctest --test-dir build-debug --output-on-failure
+```
+
+
 
 ## Лабораторная работа 9 — Git и история разработки
 
@@ -341,4 +373,72 @@ git commit -m "build: split simulator into core library and app"
 
 ```bash
 git log --oneline -5
+```
+## Лабораторная работа 11 — Воспроизводимая учебная среда
+
+### 1. Цель работы
+
+Настроить воспроизводимую среду разработки C++ с использованием VS Code Dev Containers и Docker. Проверить возможность конфигурирования, сборки, запуска приложения и выполнения автоматических тестов в чистом контейнере.
+
+### 2. Конфигурация Dev Container
+
+Для создания среды используются файлы:
+
+- `.devcontainer/Dockerfile` — описание образа на основе Ubuntu 24.04 и установка необходимых инструментов;
+- `.devcontainer/devcontainer.json` — настройки Dev Container, путь к рабочему каталогу и рекомендуемые расширения VS Code.
+
+В контейнер устанавливаются GCC, CMake, Git, GDB, `ca-certificates` и `pkg-config`.
+
+### 3. Проверка инструментов
+
+В контейнере проверены версии компилятора GCC, CMake, Git и GDB. Все необходимые инструменты доступны.
+
+### 4. Сборка и запуск
+
+Для проверки использовалась конфигурация Debug:
+
+```bash
+rm -rf build-debug
+cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-debug
+./build-debug/simulator_app
+```
+
+Проект успешно сконфигурирован и собран. Приложение запускается и отображает состояние роботов, зон безопасности, путей движения, аварийных сообщений и AR-подсказок. Проверена работа консольного меню.
+
+### 5. Проверка автоматических тестов
+
+Выполнена команда:
+
+```bash
+ctest --test-dir build-debug --output-on-failure
+```
+
+Тест `template_rules` завершился успешно. Пройдено 100% тестов, ошибок не обнаружено.
+
+### 6. Результаты работы
+
+Настроена воспроизводимая среда разработки на основе Ubuntu 24.04 и VS Code Dev Containers. Проверены доступность инструментов, чистая сборка проекта, запуск приложения и выполнение автоматических тестов.
+
+Существующая архитектура проекта с библиотекой `simulator_core` и приложением `simulator_app` сохранена.
+
+### 7. Фиксация изменений в Git
+
+После обновления конфигурации Dev Container и документации изменения проверяются командой:
+
+```bash
+git status
+```
+
+Изменения фиксируются отдельным коммитом:
+
+```bash
+git add .devcontainer/Dockerfile .devcontainer/devcontainer.json README.md
+git commit -m "build: add reproducible Ubuntu devcontainer"
+```
+
+Историю изменений можно посмотреть командой:
+
+```bash
+git log -5 --oneline
 ```

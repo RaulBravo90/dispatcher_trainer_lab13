@@ -1,23 +1,15 @@
 {
- "name": "C++20 Dispatcher Trainer Lab 2",
- "build": {
-   "dockerfile": "Dockerfile",
-   "context": "."
- },
- "customizations": {
-   "vscode": {
-     "extensions": [
-       "ms-vscode.cmake-tools",
-       "llvm-vs-code-extensions.vscode-clangd",
-       "vadimcn.vscode-lldb"
-     ],
-     "settings": {
-       "C_Cpp.intelliSenseEngine": "disabled",
-       "cmake.configureOnOpen": true,
-       "cmake.generator": "Ninja"
-     }
-   }
-},
-"postCreateCommand": "cmake --version && clang++ --version && clangd --version && lldb --version",
- "remoteUser": "vscode"
+    "name": "Dispatcher Trainer Lab 11",
+    "build": {
+        "dockerfile": "Dockerfile"
+    },
+    "workspaceFolder": "/workspaces/dispatcher_trainer_lab11",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-vscode.cpptools",
+                "ms-vscode.cmake-tools"
+            ]
+        }
+    }
 }
