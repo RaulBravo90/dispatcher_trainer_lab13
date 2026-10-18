@@ -1,10 +1,9 @@
-
 {
-    "name": "Dispatcher Trainer Lab 12",
+    "name": "Dispatcher Trainer Lab 13",
     "build": {
         "dockerfile": "Dockerfile"
     },
-    "workspaceFolder": "/workspaces/dispatcher_trainer_lab12",
+    "workspaceFolder": "/workspaces/dispatcher_trainer_lab13",
     "remoteUser": "vscode",
     "customizations": {
         "vscode": {
