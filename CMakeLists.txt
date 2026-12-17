@@ -118,3 +118,40 @@ if(ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_link_options(${target} PRIVATE ${SANITIZER_LINK_FLAGS})
     endforeach()
 endif()
+# --- Модуль 4, ЛР2: сетевой слой ---
+add_library(net STATIC
+    src/net/frame.cpp
+    src/net/unique_fd.cpp
+    src/net/protocol.cpp
+    src/net/server.cpp
+)
+target_include_directories(net PUBLIC include)
+target_compile_features(net PUBLIC cxx_std_20)
+target_compile_options(net PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(trainer_server src/server/tcp_server.cpp)
+target_compile_features(trainer_server PRIVATE cxx_std_20)
+target_compile_options(trainer_server PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(trainer_server PRIVATE net simulator_core)
+
+add_executable(trainer_client src/client/tcp_client.cpp)
+target_compile_features(trainer_client PRIVATE cxx_std_20)
+target_compile_options(trainer_client PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(trainer_client PRIVATE net)
+
+add_executable(frame_tests tests/frame_tests.cpp)
+target_compile_features(frame_tests PRIVATE cxx_std_20)
+target_link_libraries(frame_tests PRIVATE net)
+add_test(NAME frame_tests COMMAND frame_tests)
+
+add_executable(protocol_tests tests/protocol_tests.cpp)
+target_compile_features(protocol_tests PRIVATE cxx_std_20)
+target_link_libraries(protocol_tests PRIVATE net)
+add_test(NAME protocol_tests COMMAND protocol_tests)
+
+add_executable(integration_tests tests/integration_tests.cpp)
+target_compile_features(integration_tests PRIVATE cxx_std_20)
+target_link_libraries(integration_tests PRIVATE net)
+add_test(NAME integration_tests COMMAND integration_tests)
+
+target_sources(trainer_server PRIVATE src/DispatchUnit.cpp src/EventLog.cpp)
