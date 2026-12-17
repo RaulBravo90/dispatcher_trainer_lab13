@@ -792,3 +792,55 @@ git log -5 --oneline
 В ходе лабораторной работы освоены основные приёмы отладки C++-приложения и поиска ошибок с помощью автоматических тестов и GDB. На примере функции `SimulatorCore::findParameter()` рассмотрен процесс воспроизведения дефекта, определения причины, исправления и повторной проверки.
 
 Дополнительно реализована возможность включения AddressSanitizer и UndefinedBehaviorSanitizer средствами CMake. Проверка в двух конфигурациях подтвердила успешную сборку проекта и прохождение всех зарегистрированных тестов. Работа показала, что сочетание отладки, автоматического тестирования, санитайзеров и журналирования помогает повысить надёжность программного обеспечения.
+# Dispatcher Trainer — Lab 13 (сетевой слой)
+
+Тренажёр диспетчера роботизированной линии: доменная модель модуля 1
+(DispatchUnit + EventLog) подключена к TCP-серверу по кадровому протоколу v1.
+
+## Сборка
+
+    cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+    cmake --build build-debug
+    ctest --test-dir build-debug --output-on-failure
+
+Тесты: test_template_rules, test_core (модуль 1), protocol_tests,
+integration_tests, frame_tests (модуль 2) — всего 5.
+
+## Запуск
+
+Терминал А (сервер):
+
+    mkdir -p logs
+    ./build-debug/trainer_server 19090
+
+Терминал Б (клиент):
+
+    ./build-debug/trainer_client 19090
+    v1|req-1|PING
+    v1|req-2|GET_STATUS
+    v1|req-3|SET_UNIT_STATUS|1|maintenance
+    v1|req-4|SET_UNIT_STATUS|99|maintenance
+    v1|req-5|SET_UNIT_STATUS|1|turbo
+    v1|req-6|GET_STATUS
+
+Пустая строка — выход клиента. Сервер обслуживает одно соединение
+и завершается после ухода клиента.
+
+## Протокол v1
+
+Кадр: 4 байта длины big-endian + payload UTF-8. Сообщение:
+`v1|<request_id>|<COMMAND>[|<аргументы>]`.
+
+Команды: PING, GET_STATUS, SET_UNIT_STATUS <unit_id> <status>
+(status = available | maintenance | offline).
+
+Ошибки: BAD_REQUEST — синтаксис; OUT_OF_RANGE — отрицательный id;
+NOT_FOUND — единица не найдена (мутация не выполняется);
+INTERNAL_ERROR — сбой домена. Детали: docs/network/protocol_v1.md.
+
+## Структура
+
+- src/net — библиотека net: кадрирование (frame), RAII-дескриптор
+  (unique_fd), протокол v1 (protocol), TCP-сервер (server);
+- src/server, src/client — исполняемые файлы trainer_server и trainer_client;
+- tests — модульные тесты протокола и интеграционные через реальный TCP.
