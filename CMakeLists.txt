@@ -1,4 +1,3 @@
-
 cmake_minimum_required(VERSION 3.22)
 project(dispatcher_trainer LANGUAGES CXX)
 
@@ -17,6 +16,9 @@ add_library(simulator_core
     src/SimulatorCore.cpp
     src/EventLog.cpp
     src/visual/ConsoleVisualRenderer.cpp
+    src/DomainService.cpp
+    src/DispatchUnit.cpp
+
 )
 
 target_include_directories(simulator_core
@@ -124,20 +126,23 @@ add_library(net STATIC
     src/net/unique_fd.cpp
     src/net/protocol.cpp
     src/net/server.cpp
+    src/net/udp_telemetry.cpp
 )
 target_include_directories(net PUBLIC include)
 target_compile_features(net PUBLIC cxx_std_20)
 target_compile_options(net PRIVATE -Wall -Wextra -Wpedantic)
 
-add_executable(trainer_server src/server/tcp_server.cpp)
-target_compile_features(trainer_server PRIVATE cxx_std_20)
-target_compile_options(trainer_server PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(trainer_server PRIVATE net simulator_core)
+# --- Модуль 4, ЛР3: имена программ ---
+add_executable(trainer_tcp_server src/server/tcp_server.cpp)
+target_compile_features(trainer_tcp_server PRIVATE cxx_std_20)
+target_compile_options(trainer_tcp_server PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(trainer_tcp_server PRIVATE net simulator_core)
 
-add_executable(trainer_client src/client/tcp_client.cpp)
-target_compile_features(trainer_client PRIVATE cxx_std_20)
-target_compile_options(trainer_client PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(trainer_client PRIVATE net)
+
+add_executable(trainer_tcp_client src/client/tcp_client.cpp)
+target_compile_features(trainer_tcp_client PRIVATE cxx_std_20)
+target_compile_options(trainer_tcp_client PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(trainer_tcp_client PRIVATE net)
 
 add_executable(frame_tests tests/frame_tests.cpp)
 target_compile_features(frame_tests PRIVATE cxx_std_20)
@@ -154,4 +159,33 @@ target_compile_features(integration_tests PRIVATE cxx_std_20)
 target_link_libraries(integration_tests PRIVATE net)
 add_test(NAME integration_tests COMMAND integration_tests)
 
-target_sources(trainer_server PRIVATE src/DispatchUnit.cpp src/EventLog.cpp)
+# --- Модуль 4, ЛР3: телеметрия UDP ---
+add_executable(udp_telemetry_tests tests/udp_telemetry_tests.cpp)
+target_compile_features(udp_telemetry_tests PRIVATE cxx_std_20)
+target_compile_options(udp_telemetry_tests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(udp_telemetry_tests PRIVATE net)
+add_test(NAME udp_telemetry_tests COMMAND udp_telemetry_tests)
+
+# --- Модуль 4, ЛР3: UDP-приложения и транспортные тесты ---
+add_executable(trainer_udp_sink src/udp/udp_sink.cpp)
+target_compile_features(trainer_udp_sink PRIVATE cxx_std_20)
+target_compile_options(trainer_udp_sink PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(trainer_udp_sink PRIVATE net)
+
+add_executable(trainer_udp_sensor src/udp/udp_sensor.cpp)
+target_compile_features(trainer_udp_sensor PRIVATE cxx_std_20)
+target_compile_options(trainer_udp_sensor PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(trainer_udp_sensor PRIVATE net)
+
+add_executable(transport_tests tests/transport_tests.cpp)
+target_compile_features(transport_tests PRIVATE cxx_std_20)
+target_compile_options(transport_tests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(transport_tests PRIVATE net)
+add_test(NAME transport_tests COMMAND transport_tests)
+
+# --- Модуль 4, ЛР3: тесты доменного сервиса ---
+add_executable(domain_service_tests tests/domain_service_tests.cpp)
+target_compile_features(domain_service_tests PRIVATE cxx_std_20)
+target_compile_options(domain_service_tests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(domain_service_tests PRIVATE simulator_core)
+add_test(NAME domain_service_tests COMMAND domain_service_tests)
