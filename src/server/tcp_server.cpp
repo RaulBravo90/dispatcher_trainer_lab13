@@ -1,72 +1,47 @@
 #include "net/server.hpp"
 
-#include "dispatcher/DispatchUnit.hpp"
-#include "dispatcher/DispatchTypes.hpp"
-#include "dispatcher/EventLog.hpp"
+#include "dispatcher/DomainService.hpp"
 
 #include <sys/socket.h>
 
-#include <cerrno>
-#include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <string>
-#include <vector>
-
-namespace {
-
-using dispatcher::DispatchUnit;
-using dispatcher::UnitStatus;
-
-std::string statusToString(UnitStatus s) {
-    switch (s) {
-        case UnitStatus::Available:   return "Available";
-        case UnitStatus::Busy:        return "Busy";
-        case UnitStatus::Maintenance: return "Maintenance";
-        case UnitStatus::Offline:     return "Offline";
-    }
-    return "Unknown";
-}
-
-// === Адаптер к доменной модели модуля 1 (DispatchUnit) ===
-net::protocol::DomainAdapter
-makeDomainAdapter(std::vector<DispatchUnit>& units) {
-    net::protocol::DomainAdapter adapter;
-    adapter.getStatus = [&units]() {
-        std::string text;
-        for (const auto& u : units) {
-            if (!text.empty()) text += ';';
-            text += "unit " + std::to_string(u.id()) + " " + u.name() +
-                    " zone=" + u.zone() +
-                    " status=" + statusToString(u.status());
-        }
-        return text;
-    };
-    adapter.setUnitStatus = [&units](int unitId, const std::string& status) {
-        for (auto& u : units) {
-            if (u.id() != unitId) continue;
-            if (status == "available")   { u.release();      return true; }
-            if (status == "maintenance") { u.setMaintenance(); return true; }
-            if (status == "offline")     { u.setOffline();     return true; }
-            return false;  // статус уже проверен в протоколе; страховка
-        }
-        return false;  // юнит не найден -> NOT_FOUND
-    };
-    return adapter;
-}
-
-}  // namespace
 
 int main(int argc, char** argv) {
     int port = 19090;
     if (argc > 1) port = std::atoi(argv[1]);
 
     try {
-        dispatcher::EventLog log{"logs/server_events.log"};
+        // Доменный сервис владеет состоянием: единицы, line_speed, алерты.
+        dispatcher::DomainService service;
 
-        // Начальное состояние доменной модели: две единицы линии.
-        std::vector<DispatchUnit> units;
-        units.emplace_back(1, "RobotLine-1", "zone-A");
-        units.emplace_back(2, "RobotLine-2", "zone-B");
+        net::protocol::DomainAdapter adapter;
+        adapter.getStatus = [&service]() { return service.statusText(); };
+        adapter.getRevision = [&service]() { return service.revision(); };
+        adapter.setUnitStatus = [&service](int unitId, const std::string& status) {
+            return service.setUnitStatus(unitId, status);
+        };
+                adapter.setParam = [&service](const std::string& name, double value)
+            -> net::protocol::ParamOutcome {
+            using Result = dispatcher::DomainService::ParamResult;
+            switch (service.setParam(name, value)) {
+                case Result::Ok:               return net::protocol::ParamOutcome::Ok;
+                case Result::UnknownParameter: return net::protocol::ParamOutcome::UnknownParameter;
+                case Result::OutOfRange:       return net::protocol::ParamOutcome::OutOfRange;
+            }
+            return net::protocol::ParamOutcome::Ok;  // недостижимо, страховка -Wreturn
+        };
+        adapter.ackAlert = [&service](int alertId) -> net::protocol::AlertOutcome {
+            using Result = dispatcher::DomainService::AlertResult;
+            switch (service.ackAlert(alertId)) {
+                case Result::Ok:           return net::protocol::AlertOutcome::Ok;
+                case Result::NotFound:     return net::protocol::AlertOutcome::NotFound;
+                case Result::AlreadyAcked: return net::protocol::AlertOutcome::AlreadyAcked;
+            }
+            return net::protocol::AlertOutcome::Ok;  // недостижимо, страховка -Wreturn
+        };
+
 
         net::UniqueFd listener = net::listenTcp(static_cast<std::uint16_t>(port));
         std::cout << "LISTEN 127.0.0.1:" << port << '\n' << std::flush;
@@ -76,7 +51,7 @@ int main(int argc, char** argv) {
             net::diagnose("accept", errno);
             return 1;
         }
-        net::serveOneClient(std::move(client), makeDomainAdapter(units));
+        net::serveOneClient(std::move(client), adapter);
         std::cerr << "server: done\n";
     } catch (const std::exception& e) {
         std::cerr << "server: fatal: " << e.what() << '\n';

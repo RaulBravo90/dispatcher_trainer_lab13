@@ -1,6 +1,9 @@
 #include "net/protocol.hpp"
 
+#include <cerrno>
 #include <charconv>
+#include <cmath>
+#include <cstdlib>
 #include <vector>
 
 namespace net::protocol {
@@ -41,6 +44,24 @@ bool parseInt(const std::string& s, int& out) {
     const char* end = begin + s.size();
     const auto [p, ec] = std::from_chars(begin, end, out);
     return ec == std::errc{} && p == end;
+}
+
+// Строгое конечное число: только цифры, знак, точка и экспонента;
+// "nan"/"inf" отсекаются набором символов, переполнение — isfinite.
+bool parseDouble(const std::string& s, double& out) {
+    if (s.empty() || s.size() > 32) return false;
+    for (const char c : s) {
+        const bool ok = (c >= '0' && c <= '9') || c == '+' || c == '-' ||
+                        c == '.' || c == 'e' || c == 'E';
+        if (!ok) return false;
+    }
+    errno = 0;
+    char* end = nullptr;
+    const double value = std::strtod(s.c_str(), &end);
+    if (end != s.c_str() + s.size()) return false;
+    if (!std::isfinite(value)) return false;
+    out = value;
+    return true;
 }
 
 }  // namespace
@@ -84,6 +105,52 @@ std::string handleRequest(std::string_view payload, const DomainAdapter& domain)
         if (!domain.setUnitStatus(unitId, status))
             return err(requestId, "NOT_FOUND", "unit not found");
         return "v1|" + requestId + "|OK|unit " + parts[3] + " set to " + status;
+    }
+
+      if (command == "SET_PARAM") {
+        if (parts.size() != 5)
+            return err(requestId, "BAD_REQUEST", "SET_PARAM needs name and value");
+        const std::string& name = parts[3];
+        if (name != "line_speed")
+            return err(requestId, "BAD_REQUEST", "unknown parameter " + name);
+        double value = 0.0;
+        if (!parseDouble(parts[4], value))
+            return err(requestId, "BAD_REQUEST", "value must be a finite number");
+        // Диапазон — предметная проверка, выполненная до вызова домена.
+        if (value < 0.0 || value > 100.0)
+            return err(requestId, "OUT_OF_RANGE", "line_speed must be 0..100");
+        if (!domain.setParam)
+            return err(requestId, "INTERNAL_ERROR", "no domain");
+        if (domain.setParam(name, value) != ParamOutcome::Ok)
+            return err(requestId, "INTERNAL_ERROR", "domain rejected param");
+        const int revision = domain.getRevision ? domain.getRevision() : 0;
+        return "v1|" + requestId + "|OK|line_speed=" + parts[4] +
+               "|revision=" + std::to_string(revision);
+    }
+
+    if (command == "ACK_ALERT") {
+        if (parts.size() != 4)
+            return err(requestId, "BAD_REQUEST", "ACK_ALERT needs alert_id");
+        int alertId = 0;
+        if (!parseInt(parts[3], alertId))
+            return err(requestId, "BAD_REQUEST", "alert_id must be an integer");
+        if (alertId <= 0)
+            return err(requestId, "OUT_OF_RANGE", "alert_id must be positive");
+        if (!domain.ackAlert)
+            return err(requestId, "INTERNAL_ERROR", "no domain");
+        switch (domain.ackAlert(alertId)) {
+            case AlertOutcome::Ok: {
+                const int revision = domain.getRevision ? domain.getRevision() : 0;
+                return "v1|" + requestId + "|OK|alert " + parts[3] +
+                       " acked|revision=" + std::to_string(revision);
+            }
+
+            case AlertOutcome::AlreadyAcked:
+                return err(requestId, "ALREADY_ACKED", "alert already acknowledged");
+            case AlertOutcome::NotFound:
+                return err(requestId, "NOT_FOUND", "alert not found");
+        }
+        return err(requestId, "INTERNAL_ERROR", "unreachable");
     }
 
     return err(requestId, "BAD_REQUEST", "unknown command " + command);

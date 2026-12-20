@@ -5,11 +5,19 @@
 
 namespace net::protocol {
 
-// Адаптер к доменной модели модуля 1 (DispatchUnit). Заполняется в сервере;
-// тесты подменяют заглушками.
+// Итоги предметных мутаций; протокол переводит их в коды ответов.
+enum class ParamOutcome { Ok, UnknownParameter, OutOfRange };
+enum class AlertOutcome { Ok, NotFound, AlreadyAcked };
+
+// Адаптер к доменной модели модуля 1 (DomainService). Заполняется в сервере;
+// тесты подменяют заглушками. Пустые std::function допустимы: старые тесты
+// ЛР2 заполняют только getStatus/setUnitStatus.
 struct DomainAdapter {
     std::function<std::string()> getStatus;                  // текст состояния
+    std::function<int()> getRevision;   // текущая ревизия состояния
     std::function<bool(int, const std::string&)> setUnitStatus;  // unitId, статус
+    std::function<ParamOutcome(const std::string&, double)> setParam;
+    std::function<AlertOutcome(int)> ackAlert;
 };
 
 // Обрабатывает payload кадра и возвращает payload ответа.
