@@ -844,3 +844,25 @@ INTERNAL_ERROR — сбой домена. Детали: docs/network/protocol_v1
   (unique_fd), протокол v1 (protocol), TCP-сервер (server);
 - src/server, src/client — исполняемые файлы trainer_server и trainer_client;
 - tests — модульные тесты протокола и интеграционные через реальный TCP.
+## Модуль 4, ЛР 3: TCP-команды и UDP-телеметрия (ветка m4-lab03-tcp-udp)
+
+Программы:
+
+- `trainer_tcp_server <порт>` — сервер команд (19090): PING, GET_STATUS,
+  SET_UNIT_STATUS, SET_PARAM (line_speed, ревизия состояния), ACK_ALERT;
+- `trainer_tcp_client <порт>` — интерактивный клиент, одна команда на строку,
+  пустая строка — завершение;
+- `trainer_udp_sink <порт>` — приёмник телеметрии (19091), журнал наблюдений
+  в `logs/udp_observations.log`;
+- `trainer_udp_sensor <порт> [source_id]` — эмулятор измерителя скорости
+  линии с контролируемым сценарием (повтор sequence, вне диапазона,
+  некорректный формат).
+
+Сборка и тесты:
+
+    cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+    cmake --build build-debug
+    ctest --test-dir build-debug --output-on-failure
+
+Документация: `docs/network/transport_v1.md` (транспортный план),
+`docs/network/tcp_udp_tests.md` (протокол испытаний).
