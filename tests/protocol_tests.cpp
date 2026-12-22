@@ -73,6 +73,49 @@ int main() {
           std::string::npos);
     CHECK(net::protocol::handleRequest("v1||PING", domain).find("BAD_REQUEST") !=
           std::string::npos);
+   
+   // Восстанавливаем лямбду с отслеживанием мутаций для идемпотентных кейсов
+    domain.setUnitStatus = [&mutated](int, const std::string&) {
+        mutated = true;
+        return true;
+    };
+
+        // Идемпотентность request_id в рамках соединения
+    net::protocol::IdempotencyCache cache;
+
+    // Первое выполнение мутации — обычный ответ
+    mutated = false;
+    CHECK(net::protocol::handleRequest("v1|req-i1|SET_UNIT_STATUS|1|maintenance",
+                                       domain, &cache) ==
+          "v1|req-i1|OK|unit 1 set to maintenance");
+    CHECK(mutated);
+
+    // Повтор того же id и тела — кэшированный ответ, мутация НЕ выполняется
+    mutated = false;
+    CHECK(net::protocol::handleRequest("v1|req-i1|SET_UNIT_STATUS|1|maintenance",
+                                       domain, &cache) ==
+          "v1|req-i1|OK|unit 1 set to maintenance");
+    CHECK(!mutated);
+
+    // Тот же id с другим телом — CONFLICT, мутация НЕ выполняется
+    CHECK(net::protocol::handleRequest("v1|req-i1|SET_UNIT_STATUS|1|offline",
+                                       domain, &cache) ==
+          "v1|req-i1|ERR|CONFLICT|request_id reused with different body");
+    CHECK(!mutated);
+
+    // Другой id — обычный ответ, мутация выполняется
+    CHECK(net::protocol::handleRequest("v1|req-i2|SET_UNIT_STATUS|1|maintenance",
+                                       domain, &cache) ==
+          "v1|req-i2|OK|unit 1 set to maintenance");
+    CHECK(mutated);
+
+    // Изолированность соединений: новый кэш не знает про req-i1
+    net::protocol::IdempotencyCache fresh;
+    mutated = false;
+    CHECK(net::protocol::handleRequest("v1|req-i1|SET_UNIT_STATUS|1|maintenance",
+                                       domain, &fresh) ==
+          "v1|req-i1|OK|unit 1 set to maintenance");
+    CHECK(mutated);
 
     if (failures == 0) {
         std::cout << "protocol_tests: all passed\n";
