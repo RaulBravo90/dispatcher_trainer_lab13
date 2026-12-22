@@ -59,6 +59,7 @@ void serveOneClient(UniqueFd&& peer, const protocol::DomainAdapter& domain) {
     UniqueFd client{std::move(peer)};
     std::string buffer;       // накопитель неполных кадров между чтениями
     std::string payload;      // полезная нагрузка текущего кадра
+    protocol::IdempotencyCache idempotency;  // кэш живёт в рамках соединения
 
     while (true) {
         const ReadStatus st = recvFrame(client.get(), buffer, payload);
@@ -67,7 +68,7 @@ void serveOneClient(UniqueFd&& peer, const protocol::DomainAdapter& domain) {
             break;
         }
         if (st == ReadStatus::Error) {
-            // Системная ошибка чтения: детали — в stderr сервера.
+            // Системная ошибка чтения (в том числе тайм-аут): детали — в stderr сервера.
             break;
         }
         if (st == ReadStatus::TooLarge || st == ReadStatus::ProtocolError) {
@@ -77,13 +78,15 @@ void serveOneClient(UniqueFd&& peer, const protocol::DomainAdapter& domain) {
         }
 
         // Кадр собран: обрабатываем запрос и отвечаем тем же кадром.
-        const std::string response = protocol::handleRequest(payload, domain);
+        const std::string response =
+            protocol::handleRequest(payload, domain, &idempotency);
         if (!sendFrame(client.get(), response)) {
             std::cerr << "server: send failed, closing connection\n";
             break;
         }
     }
 }
+
 
 }  // namespace net
 
