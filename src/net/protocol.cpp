@@ -64,9 +64,8 @@ bool parseDouble(const std::string& s, double& out) {
     return true;
 }
 
-}  // namespace
-
-std::string handleRequest(std::string_view payload, const DomainAdapter& domain) {
+// Разбор и исполнение одного запроса без учёта идемпотентности.
+std::string dispatch(std::string_view payload, const DomainAdapter& domain) {
     const auto parts = split(payload, '|');
     if (parts.size() < 3)
         return err("unknown", "BAD_REQUEST", "malformed message");
@@ -107,7 +106,7 @@ std::string handleRequest(std::string_view payload, const DomainAdapter& domain)
         return "v1|" + requestId + "|OK|unit " + parts[3] + " set to " + status;
     }
 
-      if (command == "SET_PARAM") {
+    if (command == "SET_PARAM") {
         if (parts.size() != 5)
             return err(requestId, "BAD_REQUEST", "SET_PARAM needs name and value");
         const std::string& name = parts[3];
@@ -144,7 +143,6 @@ std::string handleRequest(std::string_view payload, const DomainAdapter& domain)
                 return "v1|" + requestId + "|OK|alert " + parts[3] +
                        " acked|revision=" + std::to_string(revision);
             }
-
             case AlertOutcome::AlreadyAcked:
                 return err(requestId, "ALREADY_ACKED", "alert already acknowledged");
             case AlertOutcome::NotFound:
@@ -154,6 +152,34 @@ std::string handleRequest(std::string_view payload, const DomainAdapter& domain)
     }
 
     return err(requestId, "BAD_REQUEST", "unknown command " + command);
+}
+
+}  // namespace
+
+std::string handleRequest(std::string_view payload, const DomainAdapter& domain,
+                          IdempotencyCache* cache) {
+    const auto parts = split(payload, '|');
+    if (parts.size() < 3)
+        return err("unknown", "BAD_REQUEST", "malformed message");
+    if (!validRequestId(parts[1]))
+        return err("unknown", "BAD_REQUEST", "invalid request_id");
+
+    // Идемпотентность: повтор того же id с тем же телом — кэшированный ответ,
+    // с другим телом — конфликт. Проверяется до любых мутаций домена.
+    if (cache != nullptr) {
+        const CacheLookup hit = cache->lookup(parts[1], payload);
+        if (hit == CacheLookup::Replay)
+            return cache->cachedResponse(parts[1]);
+        if (hit == CacheLookup::Conflict)
+            return err(parts[1], "CONFLICT", "request_id reused with different body");
+    }
+
+    const std::string response = dispatch(payload, domain);
+
+    // Кэшируем только успешные ответы: повтор успешной операции не выполняет её заново.
+    if (cache != nullptr && response.find("|OK|") != std::string::npos)
+        cache->store(parts[1], payload, response);
+    return response;
 }
 
 }  // namespace net::protocol

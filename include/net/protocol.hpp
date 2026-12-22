@@ -1,5 +1,6 @@
 #pragma once
 #include <functional>
+#include <map>
 #include <string>
 #include <string_view>
 
@@ -8,6 +9,30 @@ namespace net::protocol {
 // Итоги предметных мутаций; протокол переводит их в коды ответов.
 enum class ParamOutcome { Ok, UnknownParameter, OutOfRange };
 enum class AlertOutcome { Ok, NotFound, AlreadyAcked };
+
+// Исход повторного запроса с тем же request_id: кэш-промах, повтор
+// (возврат кэшированного ответа) или конфликт (тот же id, другое тело).
+enum class CacheLookup { Miss, Replay, Conflict };
+
+// Кэш идемпотентности в рамках одного соединения: повтор того же request_id
+// с тем же телом возвращает кэшированный ответ, с другим телом — CONFLICT.
+class IdempotencyCache {
+public:
+    CacheLookup lookup(const std::string& id, std::string_view body) const {
+        const auto it = entries_.find(id);
+        if (it == entries_.end()) return CacheLookup::Miss;
+        return it->second.body == body ? CacheLookup::Replay : CacheLookup::Conflict;
+    }
+    const std::string& cachedResponse(const std::string& id) const {
+        return entries_.find(id)->second.response;
+    }
+    void store(const std::string& id, std::string_view body, std::string_view response) {
+        entries_.insert_or_assign(id, Entry{std::string(body), std::string(response)});
+    }
+private:
+    struct Entry { std::string body; std::string response; };
+    std::map<std::string, Entry> entries_;
+};
 
 // Адаптер к доменной модели модуля 1 (DomainService). Заполняется в сервере;
 // тесты подменяют заглушками. Пустые std::function допустимы: старые тесты
@@ -21,7 +46,9 @@ struct DomainAdapter {
 };
 
 // Обрабатывает payload кадра и возвращает payload ответа.
-std::string handleRequest(std::string_view payload, const DomainAdapter& domain);
+// cache != nullptr включает идемпотентность request_id в рамках соединения.
+std::string handleRequest(std::string_view payload, const DomainAdapter& domain,
+                          IdempotencyCache* cache = nullptr);
 
 }  // namespace net::protocol
 
