@@ -18,6 +18,7 @@ add_library(simulator_core
     src/visual/ConsoleVisualRenderer.cpp
     src/DomainService.cpp
     src/DispatchUnit.cpp
+    src/TrainerService.cpp
 
 )
 
@@ -97,10 +98,7 @@ target_compile_options(test_core
         -Wpedantic
 )
 
-add_test(
-    NAME core_tests
-    COMMAND test_core
-)
+add_test(NAME core_tests COMMAND test_core)
 
 option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 
@@ -127,6 +125,7 @@ add_library(net STATIC
     src/net/protocol.cpp
     src/net/server.cpp
     src/net/udp_telemetry.cpp
+    src/net/event_loop.cpp
 )
 target_include_directories(net PUBLIC include)
 target_compile_features(net PUBLIC cxx_std_20)
@@ -179,7 +178,6 @@ target_link_libraries(trainer_udp_sensor PRIVATE net)
 
 add_executable(transport_tests tests/transport_tests.cpp)
 target_compile_features(transport_tests PRIVATE cxx_std_20)
-target_compile_options(transport_tests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(transport_tests PRIVATE net)
 add_test(NAME transport_tests COMMAND transport_tests)
 
@@ -189,3 +187,25 @@ target_compile_features(domain_service_tests PRIVATE cxx_std_20)
 target_compile_options(domain_service_tests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(domain_service_tests PRIVATE simulator_core)
 add_test(NAME domain_service_tests COMMAND domain_service_tests)
+
+# --- Модуль 4, ЛР4: тесты очереди соединений ---
+add_executable(queue_tests tests/queue_tests.cpp)
+target_compile_features(queue_tests PRIVATE cxx_std_20)
+target_compile_options(queue_tests PRIVATE -Wall -Wextra -Wpedantic)
+target_include_directories(queue_tests PRIVATE include)
+add_test(NAME queue_tests COMMAND queue_tests)
+
+# --- Модуль 4, ЛР4: конкурентные тесты сервиса ---
+add_executable(concurrency_tests tests/concurrency_tests.cpp)
+target_compile_features(concurrency_tests PRIVATE cxx_std_20)
+target_compile_options(concurrency_tests PRIVATE -Wall -Wextra -Wpedantic)
+target_include_directories(concurrency_tests PRIVATE include)
+target_link_libraries(concurrency_tests PRIVATE simulator_core)
+add_test(NAME concurrency_tests COMMAND concurrency_tests)
+
+# --- Модуль 4, ЛР5: тесты событийного цикла ---
+add_executable(event_loop_tests tests/event_loop_tests.cpp)
+target_compile_features(event_loop_tests PRIVATE cxx_std_20)
+target_compile_options(event_loop_tests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(event_loop_tests PRIVATE net)
+add_test(NAME event_loop_tests COMMAND event_loop_tests)

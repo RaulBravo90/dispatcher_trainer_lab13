@@ -1,28 +1,50 @@
 #include "net/server.hpp"
 
-#include "dispatcher/DomainService.hpp"
+#include "net/event_loop.hpp"
 
-#include <sys/socket.h>
+#include "dispatcher/TrainerService.hpp"
 
+#include <cstdint>
+
+#include <csignal>
+#include <cstdlib>
 #include <iostream>
-#include <memory>
 #include <string>
+#include <utility>
+
+namespace {
+
+// Обработчик сигнала: только установка флага остановки через активный
+// event loop. Никакой логики закрытия сокетов внутри обработчика —
+// epoll_wait просыпается по тайм-ауту и видит флаг.
+void handleSignal(int) {
+    if (auto* loop = net::EventLoop::activeLoop()) {
+        loop->requestStop();
+    }
+}
+
+}  // namespace
 
 int main(int argc, char** argv) {
-    int port = 19090;
+    int port = 19092;
     if (argc > 1) port = std::atoi(argv[1]);
 
+    int idleTimeoutSec = 300;
+    if (argc > 2) idleTimeoutSec = std::atoi(argv[2]);
+
     try {
-        // Доменный сервис владеет состоянием: единицы, line_speed, алерты.
-        dispatcher::DomainService service;
+        // Потокобезопасный сервис: в event loop он работает из одного
+        // потока, мьютекс остаётся как защита на случай будущих потоков.
+        dispatcher::TrainerService service;
 
         net::protocol::DomainAdapter adapter;
         adapter.getStatus = [&service]() { return service.statusText(); };
         adapter.getRevision = [&service]() { return service.revision(); };
-        adapter.setUnitStatus = [&service](int unitId, const std::string& status) {
-            return service.setUnitStatus(unitId, status);
-        };
-                adapter.setParam = [&service](const std::string& name, double value)
+        adapter.setUnitStatus =
+            [&service](int unitId, const std::string& status) {
+                return service.setUnitStatus(unitId, status);
+            };
+        adapter.setParam = [&service](const std::string& name, double value)
             -> net::protocol::ParamOutcome {
             using Result = dispatcher::DomainService::ParamResult;
             switch (service.setParam(name, value)) {
@@ -42,16 +64,33 @@ int main(int argc, char** argv) {
             return net::protocol::AlertOutcome::Ok;  // недостижимо, страховка -Wreturn
         };
 
-
         net::UniqueFd listener = net::listenTcp(static_cast<std::uint16_t>(port));
-        std::cout << "LISTEN 127.0.0.1:" << port << '\n' << std::flush;
-
-        net::UniqueFd client{::accept(listener.get(), nullptr, nullptr)};
-        if (client.get() < 0) {
-            net::diagnose("accept", errno);
+        if (listener.get() < 0) {
+            std::cerr << "server: cannot listen on port " << port << '\n';
             return 1;
         }
-        net::serveOneClient(std::move(client), adapter);
+
+        // Лимиты event loop: тайм-аут простоя берётся из аргумента запуска,
+        // остальные — значения по умолчанию из event_loop_design.md.
+        net::EventLoopLimits limits;
+        limits.idleTimeoutMs =
+            static_cast<std::int64_t>(idleTimeoutSec) * 1000;
+
+        std::signal(SIGINT, handleSignal);
+        std::signal(SIGTERM, handleSignal);
+
+        net::EventLoop loop(adapter, limits);
+
+        std::cout << "LOOP epoll-lt CONN " << limits.maxConnections
+                  << " OUT-BYTES " << limits.maxOutQueue
+                  << " TIMEOUT " << idleTimeoutSec
+                  << " LISTEN 127.0.0.1:" << port << '\n'
+                  << std::flush;
+
+        // Владение слушателем переходит в event loop; run() блокируется
+        // до requestStop() из обработчика SIGINT/SIGTERM.
+        loop.run(std::move(listener));
+
         std::cerr << "server: done\n";
     } catch (const std::exception& e) {
         std::cerr << "server: fatal: " << e.what() << '\n';
@@ -59,4 +98,3 @@ int main(int argc, char** argv) {
     }
     return 0;
 }
-
