@@ -7,6 +7,30 @@ enable_testing()
 
 find_package(nlohmann_json 3.2 REQUIRED)
 
+# --- Модуль 4, ЛР6: Protobuf ---
+find_package(Protobuf REQUIRED)
+
+# Генерация C++ из .proto при сборке
+set(PROTO_GEN_DIR ${CMAKE_BINARY_DIR}/generated)
+file(MAKE_DIRECTORY ${PROTO_GEN_DIR})
+foreach(PROTO_FILE telemetry commands)
+    add_custom_command(
+        OUTPUT ${PROTO_GEN_DIR}/${PROTO_FILE}.pb.cc ${PROTO_GEN_DIR}/${PROTO_FILE}.pb.h
+        COMMAND ${Protobuf_PROTOC_EXECUTABLE}
+                --proto_path=${CMAKE_CURRENT_SOURCE_DIR}/schemas
+                --cpp_out=${PROTO_GEN_DIR}
+                ${CMAKE_CURRENT_SOURCE_DIR}/schemas/${PROTO_FILE}.proto
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/schemas/${PROTO_FILE}.proto
+        COMMENT "protoc: ${PROTO_FILE}.proto")
+endforeach()
+
+add_library(trainer_proto STATIC
+    ${PROTO_GEN_DIR}/telemetry.pb.cc
+    ${PROTO_GEN_DIR}/commands.pb.cc)
+target_include_directories(trainer_proto PUBLIC ${PROTO_GEN_DIR})
+target_link_libraries(trainer_proto PUBLIC protobuf::libprotobuf)
+
+
 # Библиотека с логикой диспетчера роботизированной линии
 add_library(simulator_core
     src/model/DispatcherModel.cpp
@@ -129,6 +153,7 @@ add_library(net STATIC
     src/net/udp_telemetry.cpp
     src/net/event_loop.cpp
     src/net/json_codec.cpp
+    src/net/proto_codec.cpp
 )
 target_include_directories(net PUBLIC include)
 target_compile_features(net PUBLIC cxx_std_20)
@@ -137,6 +162,7 @@ target_compile_options(net PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(net
     PUBLIC
         nlohmann_json::nlohmann_json
+        trainer_proto
 )
 
 # --- Модуль 4, ЛР3: имена программ ---
@@ -224,4 +250,12 @@ target_compile_features(json_codec_tests PRIVATE cxx_std_20)
 target_compile_options(json_codec_tests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(json_codec_tests PRIVATE net)
 add_test(NAME json_codec_tests COMMAND json_codec_tests)
+
+# --- Модуль 4, ЛР6: тесты Protobuf-кодека ---
+add_executable(proto_codec_tests tests/proto_codec_tests.cpp)
+target_compile_features(proto_codec_tests PRIVATE cxx_std_20)
+target_compile_options(proto_codec_tests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(proto_codec_tests PRIVATE net)
+add_test(NAME proto_codec_tests COMMAND proto_codec_tests)
+
 

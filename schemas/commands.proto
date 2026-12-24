@@ -1,0 +1,31 @@
+syntax = "proto3";
+package trainer.v1;
+
+// Команды протокола v1 (вариант D): Request/Response поверх кадра.
+enum Command {
+  COMMAND_UNKNOWN = 0;
+  COMMAND_PING = 1;
+  COMMAND_GET_STATUS = 2;
+  COMMAND_SET_UNIT_STATUS = 3;
+  COMMAND_SET_PARAM = 4;
+  COMMAND_ACK_ALERT = 5;
+}
+
+enum ResponseStatus {
+  RESPONSE_STATUS_UNKNOWN = 0;
+  RESPONSE_STATUS_OK = 1;
+  RESPONSE_STATUS_ERROR = 2;
+}
+
+message CommandRequest {
+  string request_id = 1;
+  Command command = 2;
+  repeated string args = 3;
+}
+
+message CommandResponse {
+  string request_id = 1;
+  ResponseStatus status = 2;
+  string code = 3;        // заполняется при status = ERROR
+  string data_json = 4;   // необязательное тело ответа в JSON
+}
