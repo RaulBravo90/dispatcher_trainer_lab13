@@ -5,6 +5,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 enable_testing()
 
+find_package(nlohmann_json 3.2 REQUIRED)
+
 # Библиотека с логикой диспетчера роботизированной линии
 add_library(simulator_core
     src/model/DispatcherModel.cpp
@@ -126,10 +128,16 @@ add_library(net STATIC
     src/net/server.cpp
     src/net/udp_telemetry.cpp
     src/net/event_loop.cpp
+    src/net/json_codec.cpp
 )
 target_include_directories(net PUBLIC include)
 target_compile_features(net PUBLIC cxx_std_20)
 target_compile_options(net PRIVATE -Wall -Wextra -Wpedantic)
+
+target_link_libraries(net
+    PUBLIC
+        nlohmann_json::nlohmann_json
+)
 
 # --- Модуль 4, ЛР3: имена программ ---
 add_executable(trainer_tcp_server src/server/tcp_server.cpp)
@@ -209,3 +217,11 @@ target_compile_features(event_loop_tests PRIVATE cxx_std_20)
 target_compile_options(event_loop_tests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(event_loop_tests PRIVATE net)
 add_test(NAME event_loop_tests COMMAND event_loop_tests)
+
+# --- Модуль 4, ЛР6: тесты JSON-кодека ---
+add_executable(json_codec_tests tests/json_codec_tests.cpp)
+target_compile_features(json_codec_tests PRIVATE cxx_std_20)
+target_compile_options(json_codec_tests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(json_codec_tests PRIVATE net)
+add_test(NAME json_codec_tests COMMAND json_codec_tests)
+
