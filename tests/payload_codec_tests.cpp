@@ -8,6 +8,8 @@
 using trainer::net::Codec;
 using trainer::net::decodeRequestPayload;
 using trainer::net::encodeResponsePayload;
+using trainer::net::encodeRequestPayload;
+using trainer::net::decodeResponsePayload;
 
 int main() {
     std::string err;
@@ -66,6 +68,49 @@ int main() {
     assert(!decodeRequestPayload(
         R"({"request_id":"","command":"PING"})", Codec::Json, &err));
     assert(err.find("BAD_REQUEST") != std::string::npos);
+
+    // 11. Клиент: канонический запрос -> protobuf-конверт
+    auto pbReq = encodeRequestPayload("v1|r5|PING|now", Codec::Protobuf);
+    assert(pbReq);
+    trainer::v1::CommandRequest req5;
+    assert(req5.ParseFromString(*pbReq) && req5.request_id() == "r5" &&
+           req5.command() == trainer::v1::PING && req5.args_size() == 1 &&
+           req5.args(0) == "now");
+
+    // 12. Клиент: канонический запрос -> JSON
+    auto jsReq = encodeRequestPayload("v1|r5|SET_PARAM|line_speed|420", Codec::Json);
+    assert(jsReq && jsReq->find("\"args\":[\"line_speed\",\"420\"]") != std::string::npos);
+
+    // 13. Ответ OK без пар (PONG): round-trip в protobuf без искажений
+    auto pongPb = encodeResponsePayload("v1|r3|OK|PONG", Codec::Protobuf);
+    assert(pongPb);
+    trainer::v1::CommandResponse pong;
+    assert(pong.ParseFromString(*pongPb) && pong.ok() && pong.message() == "PONG");
+    err.clear();
+    auto pongBack = decodeResponsePayload(*pongPb, Codec::Protobuf, &err);
+    assert(pongBack && *pongBack == "v1|r3|OK|PONG");
+
+    // 14. Ответ OK без пар (PONG): round-trip в JSON
+    auto pongJs = encodeResponsePayload("v1|r3|OK|PONG", Codec::Json);
+    assert(pongJs && pongJs->find("\"message\":\"PONG\"") != std::string::npos);
+    auto pongBack2 = decodeResponsePayload(*pongJs, Codec::Json, &err);
+    assert(pongBack2 && *pongBack2 == "v1|r3|OK|PONG");
+
+    // 15. GET_STATUS: составной ';'-ответ проходит символ в символ (protobuf)
+    const std::string gs =
+        "v1|r4|OK|revision=0;unit 1 RobotLine-1 zone=zone-A status=Available;"
+        "unit 2 RobotLine-2 zone=zone-B status=Available;line_speed=50.0";
+    auto gsPb = encodeResponsePayload(gs, Codec::Protobuf);
+    assert(gsPb);
+    auto gsBack = decodeResponsePayload(*gsPb, Codec::Protobuf, &err);
+    assert(gsBack && *gsBack == gs);
+
+    // 16. Клиент: ошибочный ответ -> канонический ERR
+    auto errWire2 = encodeResponsePayload(
+        "v1|r6|ERR|OUT_OF_RANGE|value out of range", Codec::Json);
+    assert(errWire2);
+    auto errBack = decodeResponsePayload(*errWire2, Codec::Json, &err);
+    assert(errBack && *errBack == "v1|r6|ERR|OUT_OF_RANGE|value out of range");
 
     std::cout << "ok: payload_codec_tests\n";
     return 0;

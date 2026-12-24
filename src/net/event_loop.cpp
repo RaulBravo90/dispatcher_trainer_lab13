@@ -1,6 +1,8 @@
 #include "net/event_loop.hpp"
 
+#include "net/payload_codec.hpp"
 #include "net/server.hpp"  // net::diagnose
+#include "net/session_codec.hpp"
 
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -194,9 +196,44 @@ void EventLoop::processInput(Connection& conn) {
             requestClose(conn);
             return;
         }
+
+        // --- Модуль 4, ЛР6: payload кадра "провод -> канонический текст" ---
+        const trainer::net::Codec codec = trainer::net::sessionCodec();
+
+        // Легаси-совместимость: канонический текст в json-режиме проходит
+        // напрямую (старые клиенты и существующие тесты шлют канон без
+        // кодирования), поведение цикла не меняется.
+        if (codec == Codec::Json && payload.rfind("v1|", 0) == 0) {
+            const std::string response =
+                protocol::handleRequest(payload, domain_, &conn.idempotency);
+            enqueueReply(conn, response);
+            continue;
+        }
+
+        std::string decodeErr;
+        const auto canonical =
+            trainer::net::decodeRequestPayload(payload, codec, &decodeErr);
+        if (!canonical) {
+            // Декодер возвращает готовый канонический ERR-ответ; на всякий
+            // случай — синтез, если формат сообщения не совпал.
+            std::string errReply = decodeErr;
+            if (errReply.rfind("v1|", 0) != 0)
+                errReply = "v1|0|ERR|BAD_PAYLOAD|payload decode failed";
+            std::cerr << "event loop: payload decode failed, replying ERR\n";
+            std::string encodeErr;
+            const auto wire =
+                trainer::net::encodeResponsePayload(errReply, codec, &encodeErr);
+            enqueueReply(conn, wire ? *wire : errReply);
+            continue;
+        }
+
         const std::string response =
-            protocol::handleRequest(payload, domain_, &conn.idempotency);
-        enqueueReply(conn, response);
+            protocol::handleRequest(*canonical, domain_, &conn.idempotency);
+        std::string encodeErr;
+        const auto wire =
+            trainer::net::encodeResponsePayload(response, codec, &encodeErr);
+        if (!wire) std::cerr << "event loop: response encode failed\n";
+        enqueueReply(conn, wire ? *wire : response);
     }
     flushOut(conn);
 }

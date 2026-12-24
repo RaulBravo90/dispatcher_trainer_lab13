@@ -3,6 +3,7 @@
 #include "net/event_loop.hpp"
 
 #include "net/codec_negotiation.hpp"
+#include "net/session_codec.hpp"
 
 #include "dispatcher/TrainerService.hpp"
 
@@ -44,6 +45,8 @@ int main(int argc, char** argv) {
         }
         codec = *parsed;
     }
+    // Единая точка кодека сессии: event loop читает её на каждом кадре.
+    trainer::net::sessionCodec() = codec;
 
     try {
         // Потокобезопасный сервис: в event loop он работает из одного

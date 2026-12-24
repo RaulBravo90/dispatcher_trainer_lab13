@@ -1,6 +1,7 @@
 #include "net/server.hpp"
 
 #include "net/codec_negotiation.hpp"
+#include "net/payload_codec.hpp"
 
 #include <cstdint>
 #include <cstdlib>
@@ -30,19 +31,36 @@ int main(int argc, char** argv) {
         std::string line;
         while (std::getline(std::cin, line)) {
             if (line.empty()) break;
-            if (!net::sendFrame(socket.get(), line)) {
+
+            // --- Модуль 4, ЛР6: канонический запрос из stdin -> payload ---
+            // выбранного кодека (JSON-объект или protobuf-конверт).
+            std::string encodeErr;
+            const auto wireRequest =
+                trainer::net::encodeRequestPayload(line, codec, &encodeErr);
+            if (!wireRequest) {
+                std::cerr << "client: encode failed: " << encodeErr << '\n';
+                return 2;
+            }
+            if (!net::sendFrame(socket.get(), *wireRequest)) {
                 std::cerr << "client: send failed\n";
                 return 2;
             }
+
             std::string buffer;
-            std::string payload;
-            const net::ReadStatus st = net::recvFrame(socket.get(), buffer, payload);
+            std::string wireReply;
+            const net::ReadStatus st = net::recvFrame(socket.get(), buffer, wireReply);
             if (st != net::ReadStatus::Frame) {
                 std::cerr << "client: no reply (status "
                           << static_cast<int>(st) << ")\n";
                 return 2;
             }
-            std::cout << "REPLY " << payload << '\n';
+
+            // --- Модуль 4, ЛР6: payload ответа -> канонический текст ---
+            // для вывода в терминал.
+            std::string decodeErr;
+            const auto reply =
+                trainer::net::decodeResponsePayload(wireReply, codec, &decodeErr);
+            std::cout << "REPLY " << (reply ? *reply : wireReply) << '\n';
         }
     } catch (const std::system_error& e) {
         std::cerr << "client: " << e.what() << '\n';
