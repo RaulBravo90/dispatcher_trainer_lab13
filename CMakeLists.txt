@@ -154,6 +154,7 @@ add_library(net STATIC
     src/net/event_loop.cpp
     src/net/json_codec.cpp
     src/net/proto_codec.cpp
+    src/net/payload_codec.cpp
 )
 target_include_directories(net PUBLIC include)
 target_compile_features(net PUBLIC cxx_std_20)
@@ -257,5 +258,13 @@ target_compile_features(proto_codec_tests PRIVATE cxx_std_20)
 target_compile_options(proto_codec_tests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(proto_codec_tests PRIVATE net)
 add_test(NAME proto_codec_tests COMMAND proto_codec_tests)
+
+# --- Модуль 4, ЛР6: тесты перевода payload (JSON/Protobuf <-> канон) ---
+add_executable(payload_codec_tests tests/payload_codec_tests.cpp)
+target_compile_features(payload_codec_tests PRIVATE cxx_std_20)
+target_compile_options(payload_codec_tests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(payload_codec_tests PRIVATE net)
+add_test(NAME payload_codec_tests COMMAND payload_codec_tests)
+
 
 

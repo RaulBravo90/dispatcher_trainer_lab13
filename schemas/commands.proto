@@ -1,31 +1,27 @@
 syntax = "proto3";
 package trainer.v1;
 
-// Команды протокола v1 (вариант D): Request/Response поверх кадра.
-enum Command {
-  COMMAND_UNKNOWN = 0;
-  COMMAND_PING = 1;
-  COMMAND_GET_STATUS = 2;
-  COMMAND_SET_UNIT_STATUS = 3;
-  COMMAND_SET_PARAM = 4;
-  COMMAND_ACK_ALERT = 5;
-}
+// --- Модуль 4, ЛР6: команды протокола v1 в protobuf-кодировке ---
 
-enum ResponseStatus {
-  RESPONSE_STATUS_UNKNOWN = 0;
-  RESPONSE_STATUS_OK = 1;
-  RESPONSE_STATUS_ERROR = 2;
+enum CommandType {
+  COMMAND_UNKNOWN = 0;   // зарезервировано: неизвестная команда
+  PING            = 1;
+  GET_STATUS      = 2;
+  SET_UNIT_STATUS = 3;
+  SET_PARAM       = 4;
+  ACK_ALERT       = 5;
 }
 
 message CommandRequest {
-  string request_id = 1;
-  Command command = 2;
-  repeated string args = 3;
+  string request_id       = 1; // 1..64 символа [A-Za-z0-9._-]
+  CommandType command     = 2;
+  repeated string args    = 3; // аргументы команды (см. protocol v1)
 }
 
 message CommandResponse {
-  string request_id = 1;
-  ResponseStatus status = 2;
-  string code = 3;        // заполняется при status = ERROR
-  string data_json = 4;   // необязательное тело ответа в JSON
+  string request_id       = 1;
+  bool ok                 = 2;
+  string code             = 3; // при ok=false: BAD_REQUEST|OUT_OF_RANGE|NOT_FOUND|CONFLICT|INTERNAL_ERROR
+  string message          = 4; // при ok=false: человекочитаемое описание
+  map<string, string> data = 5; // при ok=true: тело ответа (status, revision, ...)
 }
