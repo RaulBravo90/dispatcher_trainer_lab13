@@ -1,0 +1,26 @@
+syntax = "proto3";
+package trainer.v1;
+
+// ЛР6, шаг 6. Эволюция схемы (v2).
+// 1) Добавлено поле unit = 5; номера 1-4 не меняются, поэтому:
+//    - v2 читает сообщения v1: unit отсутствует, has_unit() == false;
+//    - v1 читает сообщения v2: поле 5 для v1 неизвестно, разбор проходит,
+//      а неизвестное поле сохраняется при повторном кодировании.
+// 2) Учебное сообщение OldCommandEvolved моделирует удаление устаревшего
+//    поля: номер 4 и имя legacy_text зарезервированы и не могут быть
+//    переиспользованы (проверяется в scripts/schema_evolution_check.sh).
+message Measurement {
+  string          source_id = 1;
+  uint64          sequence  = 2;
+  string          parameter = 3;
+  double          value     = 4;
+  optional string unit      = 5;
+}
+
+message OldCommandEvolved {
+  reserved 4;
+  reserved "legacy_text";
+  string request_id = 1;
+  string command    = 2;
+  uint64 revision   = 3;
+}

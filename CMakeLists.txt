@@ -267,4 +267,7 @@ target_link_libraries(payload_codec_tests PRIVATE net)
 add_test(NAME payload_codec_tests COMMAND payload_codec_tests)
 
 
+add_executable(codec_bench ${CMAKE_SOURCE_DIR}/tools/codec_bench.cpp)
+target_link_libraries(codec_bench PRIVATE net)
+target_include_directories(codec_bench PRIVATE ${CMAKE_SOURCE_DIR}/include)
 
