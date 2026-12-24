@@ -1,5 +1,7 @@
 #include "net/server.hpp"
 
+#include "net/codec_negotiation.hpp"
+
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -8,6 +10,19 @@
 int main(int argc, char** argv) {
     int port = 19090;
     if (argc > 1) port = std::atoi(argv[1]);
+
+    // --- Модуль 4, ЛР6: кодек сессии на клиенте (--codec=json|protobuf) ---
+    net::Codec codec = net::Codec::Json;
+    if (argc > 2) {
+        const auto parsed = net::parseCodecArg(argv[2]);
+        if (!parsed) {
+            std::cerr << "usage: trainer_tcp_client <port> --codec=json|protobuf\n";
+            return 1;
+        }
+        codec = *parsed;
+    }
+
+    std::cout << "CLIENT codec=" << net::codecName(codec) << '\n';
 
     try {
         net::UniqueFd socket = net::connectTcp("127.0.0.1",
@@ -35,4 +50,3 @@ int main(int argc, char** argv) {
     }
     return 0;
 }
-

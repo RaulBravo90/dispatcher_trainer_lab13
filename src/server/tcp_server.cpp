@@ -2,10 +2,11 @@
 
 #include "net/event_loop.hpp"
 
+#include "net/codec_negotiation.hpp"
+
 #include "dispatcher/TrainerService.hpp"
 
 #include <cstdint>
-
 #include <csignal>
 #include <cstdlib>
 #include <iostream>
@@ -31,6 +32,18 @@ int main(int argc, char** argv) {
 
     int idleTimeoutSec = 300;
     if (argc > 2) idleTimeoutSec = std::atoi(argv[2]);
+
+    // --- Модуль 4, ЛР6: выбор кодека сессии (--codec=json|protobuf) ---
+    net::Codec codec = net::Codec::Json;
+    if (argc > 3) {
+        const auto parsed = net::parseCodecArg(argv[3]);
+        if (!parsed) {
+            std::cerr << "usage: trainer_tcp_server <port> <idle_timeout_sec>"
+                         " --codec=json|protobuf\n";
+            return 1;
+        }
+        codec = *parsed;
+    }
 
     try {
         // Потокобезопасный сервис: в event loop он работает из одного
@@ -84,6 +97,7 @@ int main(int argc, char** argv) {
         std::cout << "LOOP epoll-lt CONN " << limits.maxConnections
                   << " OUT-BYTES " << limits.maxOutQueue
                   << " TIMEOUT " << idleTimeoutSec
+                  << " CODEC " << net::codecName(codec)
                   << " LISTEN 127.0.0.1:" << port << '\n'
                   << std::flush;
 
