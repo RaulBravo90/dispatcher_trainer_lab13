@@ -6,21 +6,25 @@ message GetStatusRequest { string request_id = 1; }
 message GetStatusReply {
   string request_id = 1;
   uint64 revision = 2;
-  string state = 3;
+  string state = 3;        // текст состояния из domain.getStatus()
 }
 
 message ApplyCommandRequest {
   string request_id = 1;
-  string command = 2;
-  optional string parameter = 3;
-  optional double value = 4;
+  string command = 2;                 // PING | SET_UNIT_STATUS | SET_PARAM | ACK_ALERT
+  optional string parameter = 3;      // SET_PARAM: имя параметра
+  optional double value = 4;          // SET_PARAM: значение 0..100
+  optional int32 unit_id = 5;         // SET_UNIT_STATUS
+  optional string status = 6;         // SET_UNIT_STATUS: available|maintenance|offline
+  optional int32 alert_id = 7;        // ACK_ALERT
 }
 
 message ApplyCommandReply {
   string request_id = 1;
   bool applied = 2;
   uint64 revision = 3;
-  string result_code = 4;
+  string result_code = 4;  // OK либо код ошибки из протокола
+  string message = 5;      // пояснение, пусто при успехе
 }
 
 service TrainerService {
