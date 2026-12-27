@@ -31,3 +31,7 @@ grpc_min/*.grpc.pb.h
 grpc_min/*.grpc.pb.cc
 grpc_min/grpc_server
 grpc_min/grpc_client
+schemas/*.pb.h
+schemas/*.pb.cc
+schemas/*.grpc.pb.h
+schemas/*.grpc.pb.cc
