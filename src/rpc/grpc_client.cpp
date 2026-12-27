@@ -110,6 +110,16 @@ int main(int argc, char** argv) {
               "empty request_id -> INVALID_ARGUMENT", statusName(st.error_code()));
     }
 
+    // 6b. неизвестная команда -> управляемый отказ без мутации
+    {
+        ApplyCommandRequest req; req.set_request_id("c9");
+        req.set_command("BOOM");
+        grpc::ClientContext ctx; ApplyCommandReply rep;
+        const grpc::Status st = stub->ApplyCommand(&ctx, req, &rep);
+        check(st.error_code() == grpc::StatusCode::INVALID_ARGUMENT,
+              "unknown command -> INVALID_ARGUMENT", statusName(st.error_code()));
+    }
+
     // 7. UNAVAILABLE: порт, где никто не слушает
     {
         auto dead = TrainerService::NewStub(grpc::CreateChannel(

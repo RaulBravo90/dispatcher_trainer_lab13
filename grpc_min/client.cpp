@@ -22,7 +22,7 @@ int main() {
 
   rpc::ApplyCommandRequest cmd;
   cmd.set_request_id("set-1");
-  cmd.set_command("SET");
+  cmd.set_command("SET_PARAM"); cmd.set_parameter("line_speed");
   cmd.set_value(82.0);
   rpc::ApplyCommandReply reply;
   grpc::ClientContext ctx2;

@@ -980,7 +980,7 @@ ctest --test-dir build-debug --output-on-failure   # 14/14 passed
 
 - schemas/trainer_service.proto — контракт: методы GetStatus и ApplyCommand
 - docs/network/rpc_mapping.md — таблица соответствия команд TCP и RPC-методов
-- docs/network/rpc_vs_tcp.md — сравнение TCP-транспорта и gRPC
+- docs/network/rpc_comparison.md — сравнение TCP-транспорта и gRPC
 - src/rpc/grpc_server.cpp — gRPC-сервер (порт по умолчанию 19094)
 - src/rpc/grpc_client.cpp — клиент с проверками и негативной матрицей
 - cmake/grpc_codegen.cmake — protoc-генерация в каталог сборки
@@ -1023,3 +1023,5 @@ Ctrl+C завершает сервер чисто: обработчик сигн
 - Сгенерированные protobuf-файлы (.pb.h/.pb.cc/.grpc.pb.*) не хранятся в git,
   создаются protoc в каталог сборки (build-debug/generated/grpc/).
 EOF
+
+Версии окружения ЛР7: grpc++ 1.51.1, protobuf 3.21.12 (protoc 3.21.12), pkg-config 1.8.1. Учебные InsecureChannelCredentials / InsecureServerCredentials допустимы только на 127.0.0.1.

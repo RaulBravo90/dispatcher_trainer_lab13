@@ -28,7 +28,7 @@ public:
   grpc::Status ApplyCommand(grpc::ServerContext*,
                             const rpc::ApplyCommandRequest* q,
                             rpc::ApplyCommandReply* r) override {
-    if (q->request_id().empty() || q->command() != "SET" || !q->has_value())
+    if (q->request_id().empty() || q->command() != "SET_PARAM" || !q->has_value() || q->parameter() != "line_speed")
       return {grpc::StatusCode::INVALID_ARGUMENT, "request"};
     if (!std::isfinite(q->value()) || q->value() < 0 || q->value() > 100)
       return {grpc::StatusCode::OUT_OF_RANGE, "value"};
