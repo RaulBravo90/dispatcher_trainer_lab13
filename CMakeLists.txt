@@ -282,3 +282,7 @@ add_executable(codec_bench ${CMAKE_SOURCE_DIR}/tools/codec_bench.cpp)
 target_link_libraries(codec_bench PRIVATE net)
 target_include_directories(codec_bench PRIVATE ${CMAKE_SOURCE_DIR}/include)
 
+# ЛР8: машина состояний клиента (Шаг 3)
+add_library(reliability STATIC src/reliability/client_state.cpp)
+target_include_directories(reliability PUBLIC src)
+target_link_libraries(trainer_tcp_client PRIVATE reliability)
