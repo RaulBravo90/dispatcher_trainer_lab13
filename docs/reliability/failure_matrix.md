@@ -2,7 +2,7 @@
 
 ## Коды и их источники
 
-Доменные коды уже введены в ЛР4–6 (BAD_REQUEST, UNSUPPORTED_VERSION,
+Доменные коды уже введены в ЛР4-6 (BAD_REQUEST, UNSUPPORTED_VERSION,
 OUT_OF_RANGE, NOT_FOUND, INTERNAL_ERROR) и маппятся на статусы gRPC
 в ЛР7. Новые коды ЛР8:
 
