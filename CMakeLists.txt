@@ -10,6 +10,10 @@ find_package(nlohmann_json 3.2 REQUIRED)
 # --- Модуль 4, ЛР6: Protobuf ---
 find_package(Protobuf REQUIRED)
 
+# --- Модуль 4, ЛР7: gRPC ---
+find_package(Threads REQUIRED)
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/grpc_codegen.cmake)
+
 # Генерация C++ из .proto при сборке
 set(PROTO_GEN_DIR ${CMAKE_BINARY_DIR}/generated)
 file(MAKE_DIRECTORY ${PROTO_GEN_DIR})
