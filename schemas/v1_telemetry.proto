@@ -1,0 +1,12 @@
+syntax = "proto3";
+package trainer.v1;
+
+// ЛР6, шаг 6. Базовая версия телеметрии (v1).
+// Номера полей 1-4 зафиксированы контрактом (docs/network/schema_contract.md)
+// и не меняются ни в одной последующей версии.
+message Measurement {
+  string source_id = 1;
+  uint64 sequence  = 2;
+  string parameter = 3;
+  double value     = 4;
+}
