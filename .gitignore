@@ -24,3 +24,10 @@ logs/
 # Файлы редактора и операционной системы
 .vscode/.browse.VC.db*
 .DS_Store
+# gRPC generated sources and demo binaries (grpc_min)
+grpc_min/*.pb.h
+grpc_min/*.pb.cc
+grpc_min/*.grpc.pb.h
+grpc_min/*.grpc.pb.cc
+grpc_min/grpc_server
+grpc_min/grpc_client

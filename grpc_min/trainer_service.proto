@@ -1,0 +1,29 @@
+syntax = "proto3";
+package trainer.rpc.v1;
+
+message GetStatusRequest { string request_id = 1; }
+
+message GetStatusReply {
+  string request_id = 1;
+  uint64 revision = 2;
+  string state = 3;
+}
+
+message ApplyCommandRequest {
+  string request_id = 1;
+  string command = 2;
+  optional string parameter = 3;
+  optional double value = 4;
+}
+
+message ApplyCommandReply {
+  string request_id = 1;
+  bool applied = 2;
+  uint64 revision = 3;
+  string result_code = 4;
+}
+
+service TrainerService {
+  rpc GetStatus(GetStatusRequest) returns (GetStatusReply);
+  rpc ApplyCommand(ApplyCommandRequest) returns (ApplyCommandReply);
+}
