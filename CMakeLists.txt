@@ -182,6 +182,10 @@ target_compile_features(trainer_tcp_client PRIVATE cxx_std_20)
 target_compile_options(trainer_tcp_client PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(trainer_tcp_client PRIVATE net)
 
+# --- Модуль 4, ЛР7: gRPC-сервер ---
+add_executable(trainer_rpc_server src/rpc/grpc_server.cpp)
+target_link_libraries(trainer_rpc_server PRIVATE net simulator_core trainer_grpc)
+
 add_executable(frame_tests tests/frame_tests.cpp)
 target_compile_features(frame_tests PRIVATE cxx_std_20)
 target_link_libraries(frame_tests PRIVATE net)
