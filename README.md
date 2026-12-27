@@ -970,3 +970,56 @@ cmake --build build-debug -j\$(nproc)
 ctest --test-dir build-debug --output-on-failure   # 14/14 passed
 ./build-debug/codec_bench                           # таблица размеров
 
+## ЛР7. gRPC-транспорт (модуль 4)
+
+Добавлен второй транспорт к существующему TCP-протоколу: тот же домен
+(TrainerService), тот же разбор команд (net::protocol::handleRequest),
+но обмен идёт через gRPC с контрактом в protobuf.
+
+### Что где лежит
+
+- schemas/trainer_service.proto — контракт: методы GetStatus и ApplyCommand
+- docs/network/rpc_mapping.md — таблица соответствия команд TCP и RPC-методов
+- docs/network/rpc_vs_tcp.md — сравнение TCP-транспорта и gRPC
+- src/rpc/grpc_server.cpp — gRPC-сервер (порт по умолчанию 19094)
+- src/rpc/grpc_client.cpp — клиент с проверками и негативной матрицей
+- cmake/grpc_codegen.cmake — protoc-генерация в каталог сборки
+
+### Сборка
+
+cmake -S . -B build-debug
+cmake --build build-debug -j$(nproc)
+
+Цели: trainer_rpc_server и trainer_rpc_client.
+
+### Запуск
+
+Нужны два терминала.
+
+Терминал A (сервер):
+    ./build-debug/trainer_rpc_server
+Ожидание: строка "RPC LISTEN 127.0.0.1:19094".
+
+Терминал B (клиент):
+    ./build-debug/trainer_rpc_client
+Ожидание: 8 строк PASS (PING, GET_STATUS, SET_PARAM OK и OUT_OF_RANGE,
+NOT_FOUND, INVALID_ARGUMENT, UNAVAILABLE, deadline 1 мс) и в конце
+"summary: 8 passed, 0 failed".
+
+Клиент после deadline-кейса печатает, применилась ли мутация на сервере:
+это иллюстрация неоднозначности DEADLINE_EXCEEDED (по таймауту нельзя
+утверждать, выполнена ли команда, — нужно проверять состояние через GetStatus).
+
+### Остановка сервера
+
+Ctrl+C завершает сервер чисто: обработчик сигнала ставит атомарный флаг,
+отдельный поток вызывает Shutdown() — Shutdown из самого обработчика
+сигнала вызывать нельзя (обнаруженный deadlock в absl::Mutex, см. отчёт).
+
+### Замечания
+
+- Демо из каталога grpc_min — минимальный пример из шага 2, слушает тот же
+  порт 19094; одновременно с настоящим сервером не запускать.
+- Сгенерированные protobuf-файлы (.pb.h/.pb.cc/.grpc.pb.*) не хранятся в git,
+  создаются protoc в каталог сборки (build-debug/generated/grpc/).
+EOF
