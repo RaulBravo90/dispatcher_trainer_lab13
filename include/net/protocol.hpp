@@ -1,4 +1,6 @@
 #pragma once
+#include <cstddef>
+#include <deque>
 #include <functional>
 #include <map>
 #include <string>
@@ -27,11 +29,22 @@ public:
         return entries_.find(id)->second.response;
     }
     void store(const std::string& id, std::string_view body, std::string_view response) {
+        auto it = entries_.find(id);
+        if (it == entries_.end()) {
+            // Ограничение из матрицы отказов: кэш конечен, вытеснение FIFO.
+            if (entries_.size() >= kMaxEntries) {
+                entries_.erase(order_.front());
+                order_.pop_front();
+            }
+            order_.push_back(id);
+        }
         entries_.insert_or_assign(id, Entry{std::string(body), std::string(response)});
     }
+    static constexpr std::size_t kMaxEntries = 256;
 private:
     struct Entry { std::string body; std::string response; };
     std::map<std::string, Entry> entries_;
+    std::deque<std::string> order_;  // порядок вставки для FIFO-вытеснения
 };
 
 // Адаптер к доменной модели модуля 1 (DomainService). Заполняется в сервере;

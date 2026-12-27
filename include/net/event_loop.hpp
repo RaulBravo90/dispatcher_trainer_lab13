@@ -24,7 +24,6 @@ struct EventLoopLimits {
 // смешение данных разных клиентов невозможно по построению.
 struct Connection {
     int fd = -1;                             // не владеет: закрытие в EventLoop
-    protocol::IdempotencyCache idempotency;  // кэш живёт в рамках соединения
     std::string inBuf;                       // накопитель неполных кадров
     std::string outQueue;                    // ответы, ожидающие отправки
     std::size_t outOffset = 0;               // сколько байт outQueue уже ушло в сокет
@@ -81,6 +80,11 @@ private:
 
     protocol::DomainAdapter domain_;
     EventLoopLimits limits_;
+    // Шаг 4: дедупликация на уровне сервера, а не соединения —
+    // повтор запроса после переподключения клиента получает прежний ответ.
+    // Граница (в матрице отказов): кэш в памяти процесса, при рестарте
+    // сервера теряется; exactly-once при краху не заявляется.
+    protocol::IdempotencyCache idempotency_;
     UniqueFd epoll_;
     int listenFd_ = -1;
     bool stopRequested_ = false;

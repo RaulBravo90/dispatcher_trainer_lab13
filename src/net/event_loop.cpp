@@ -205,7 +205,7 @@ void EventLoop::processInput(Connection& conn) {
         // кодирования), поведение цикла не меняется.
         if (codec == Codec::Json && payload.rfind("v1|", 0) == 0) {
             const std::string response =
-                protocol::handleRequest(payload, domain_, &conn.idempotency);
+                protocol::handleRequest(payload, domain_, &idempotency_);
             enqueueReply(conn, response);
             continue;
         }
@@ -228,7 +228,7 @@ void EventLoop::processInput(Connection& conn) {
         }
 
         const std::string response =
-            protocol::handleRequest(*canonical, domain_, &conn.idempotency);
+            protocol::handleRequest(*canonical, domain_, &idempotency_);
         std::string encodeErr;
         const auto wire =
             trainer::net::encodeResponsePayload(response, codec, &encodeErr);

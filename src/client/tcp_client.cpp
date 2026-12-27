@@ -15,6 +15,7 @@
 
 #include <sys/socket.h>
 #include <sys/time.h>
+#include <unistd.h>
 
 namespace {
 
@@ -72,6 +73,8 @@ struct TcpReliableClient {
     std::string recvBuffer;
     std::mt19937 rng{std::random_device{}()};
     long seq = 0;
+    // Тег клиента: request_id уникален между процессами (Шаг 4).
+    std::string clientTag;
 
     bool connectOnce() {
         const State before = sm.state();
@@ -180,7 +183,7 @@ struct TcpReliableClient {
                      ? "r" + std::to_string(++seq)
                      : canonical.substr(p1 + 1, p2 - p1 - 1);
         } else {
-            id = "r" + std::to_string(++seq);
+            id = clientTag + std::to_string(++seq);
             canonical = "v1|" + id + "|";
             bool first = true;
             std::size_t pos = 0;
@@ -228,6 +231,7 @@ struct TcpReliableClient {
 int main(int argc, char** argv) {
     TcpReliableClient client;
     if (argc > 1) client.port = static_cast<std::uint16_t>(std::atoi(argv[1]));
+    client.clientTag = "c" + std::to_string(static_cast<long>(getpid())) + "-";
 
     // --- Модуль 4, ЛР6: кодек сессии на клиенте (--codec=json|protobuf) ---
     if (argc > 2) {
