@@ -1,5 +1,6 @@
 #include "net/event_loop.hpp"
 
+#include "net/frame.hpp"  // net::encodeFrame — кадр отказа SERVER_BUSY
 #include "net/payload_codec.hpp"
 #include "net/server.hpp"  // net::diagnose
 #include "net/session_codec.hpp"
@@ -15,6 +16,7 @@
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <system_error>
 
 namespace net {
@@ -32,6 +34,14 @@ std::int64_t nowMs() {
 void setNonBlocking(int fd) {
     const int flags = ::fcntl(fd, F_GETFL, 0);
     ::fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+}
+
+// Отказ переполнившему лимит клиенту: кадр SERVER_BUSY и закрытие.
+// Кодек сессии ещё неизвестен (клиент ничего не слал) — шлём канонический текст.
+void rejectBusy(int fd) {
+    const std::string frame = encodeFrame("v1|server|ERR|SERVER_BUSY");
+    ::send(fd, frame.data(), frame.size(), MSG_NOSIGNAL | MSG_DONTWAIT);
+    ::close(fd);
 }
 
 }  // namespace
@@ -118,7 +128,7 @@ void EventLoop::onListenEvent() {
             break;
         }
         if (connections_.size() >= limits_.maxConnections) {
-            ::close(fd);
+            rejectBusy(fd);
             ++rejected_;
             std::cerr << "event loop: connection limit reached, rejected\n";
             continue;
@@ -344,3 +354,4 @@ void EventLoop::sweepIdle() {
 }
 
 }  // namespace net
+

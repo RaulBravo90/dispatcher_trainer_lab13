@@ -286,3 +286,7 @@ target_include_directories(codec_bench PRIVATE ${CMAKE_SOURCE_DIR}/include)
 add_library(reliability STATIC src/reliability/client_state.cpp)
 target_include_directories(reliability PUBLIC src)
 target_link_libraries(trainer_tcp_client PRIVATE reliability)
+
+add_executable(negative_client tools/negative_client.cpp)
+target_link_libraries(negative_client PRIVATE net)
+
