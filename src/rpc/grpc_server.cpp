@@ -110,8 +110,16 @@ public:
             net::protocol::handleRequest(payload, adapter_);
         const auto parts = splitPipe(response);
         // формат ответа: v1|<id>|<code>|<message...>
-        const std::string code = parts.size() >= 3 ? parts[2] : "INTERNAL_ERROR";
-        const std::string message = parts.size() > 3 ? joinTail(parts, 3) : std::string();
+        std::string code;
+        std::string message;
+        if (parts.size() >= 3 && parts[2] == "ERR") {
+            // формат ошибки: v1|<id>|ERR|<code>|<message...>
+            code = parts.size() >= 4 ? parts[3] : "INTERNAL_ERROR";
+            message = parts.size() > 4 ? joinTail(parts, 4) : std::string();
+        } else {
+            code = parts.size() >= 3 ? parts[2] : "INTERNAL_ERROR";
+            message = parts.size() > 3 ? joinTail(parts, 3) : std::string();
+        }
 
         if (code == "OK") {
             reply->set_applied(true);
